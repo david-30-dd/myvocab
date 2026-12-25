@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="MyVocab" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>MyVocab 單字</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-alt: #eef2ff;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #4f46e5;
+      --primary-text: #ffffff;
+      --danger: #e53935;
+      --success: #43a047;
+      --orange: #fb8c00;
+      --border: #e5e7eb;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    body.dark {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #312e81;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --border: #334155;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(74px + env(safe-area-inset-bottom));
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .icon-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 20px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .hidden { display: none !important; }
+    .card {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .row { display: flex; align-items: center; gap: 10px; }
+    .between { justify-content: space-between; }
+    .center { justify-content: center; text-align: center; }
+    .col { display: flex; flex-direction: column; gap: 10px; }
+    select, input, textarea {
+      width: 100%;
+      font-size: 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+    select:focus, input:focus, textarea:focus { border-color: var(--primary); }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      background: var(--primary);
+      color: var(--primary-text);
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1.5px solid var(--border);
+    }
+    .btn-sm { padding: 9px 12px; font-size: 14px; border-radius: 10px; width: auto; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--surface-alt);
+      color: var(--primary);
+    }
+
+    /* 3D 翻轉單字卡 */
+    .flip-wrap { perspective: 1000px; margin: 16px 0; }
+    .flip-card {
+      position: relative;
+      width: 100%;
+      min-height: 310px;
+      transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+      transform-style: preserve-3d;
+      cursor: pointer;
+    }
+    .flip-card.flipped { transform: rotateY(180deg); }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: var(--surface);
+      border-radius: 24px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+    .flip-back { transform: rotateY(180deg); }
+    .card-top-bar {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .word-en { font-size: 36px; font-weight: 800; word-break: break-word; }
+    .word-zh { font-size: 26px; font-weight: 800; margin: 10px 0; }
+    .example-box {
+      margin-top: 14px;
+      width: 100%;
+      background: var(--bg);
+      padding: 12px;
+      border-radius: 12px;
+      font-style: italic;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+    }
+
+    /* 線上對戰 */
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+    }
+    .score-num { font-size: 28px; font-weight: 900; line-height: 1.1; }
+    .gain-tag { font-size: 14px; font-weight: 800; margin-left: 4px; }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--primary);
+      transition: width 0.1s linear;
+    }
+    .opt-btn {
+      position: relative;
+      width: 100%;
+      min-height: 54px;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 56px;
+      font-size: 17px;
+      font-weight: 700;
+      background: var(--primary);
+      color: #fff;
+      cursor: pointer;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .opt-btn.muted-opt { background: var(--border); color: var(--muted); }
+    .opt-btn.correct { background: var(--success); color: #fff; }
+    .opt-btn.wrong-me { background: var(--danger); color: #fff; }
+    .opt-btn.wrong-enemy { background: var(--orange); color: #fff; }
+    .pick-tag {
+      position: absolute;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.28);
+      color: #fff;
+    }
+    .pick-left { left: 10px; }
+    .pick-right { right: 10px; }
+
+    /* 排行榜分頁 */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface);
+      padding: 5px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .rank-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .rank-item.me { border-color: var(--primary); background: var(--surface-alt); }
+
+    /* 底部導覽列 */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+      z-index: 30;
+    }
+    .nav-item {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+    .nav-item span.ico { font-size: 20px; }
+    .nav-item.active { color: var(--primary); }
+
+    /* 彈窗與提示 */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    #toast {
+      position: fixed;
+      top: calc(68px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(17, 24, 39, 0.92);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 90;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    #toast.show { opacity: 1; }
+    .warn-banner {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="header-title">📚 MyVocab 單字本</h1>
+    <div class="row">
+      <button class="icon-btn" id="btn-theme" title="深淺模式">🌙</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="config-warning" class="warn-banner hidden">
+      ⚠️ 尚未填入 Firebase 設定！請打開 <code>index.html</code> 將 <code>firebaseConfig</code> 換成你專案的設定，才能使用雲端題庫與線上對戰。
+    </div>
+
+    <!-- 分頁 1：單字本 -->
+    <section id="view-vocab">
+      <div class="row" style="margin-bottom: 10px;">
+        <select id="category-select"></select>
+        <button class="btn btn-sm" id="btn-open-import" style="white-space: nowrap;">☁️ 載入代碼</button>
+      </div>
+      <div class="row between" style="margin-bottom: 6px;">
+        <span class="muted" id="card-progress">0 / 0 張</span>
+        <div class="row" style="gap: 6px;">
+          <button class="btn btn-outline btn-sm" id="btn-share-cat">📤 分享</button>
+          <button class="btn btn-outline btn-sm" id="btn-open-add">＋ 新增</button>
+        </div>
+      </div>
+
+      <div id="vocab-empty" class="card center col hidden" style="padding: 36px 20px; margin-top: 16px;">
+        <div style="font-size: 56px;">🌱</div>
+        <div style="font-size: 18px; font-weight: 800;">這裡還沒有單字</div>
+        <div class="muted">點擊上方「☁️ 載入代碼」輸入同學的 5 位數題庫代碼，或點「＋ 新增」自己建立單字！</div>
+      </div>
+
+      <div id="vocab-card-area" class="hidden">
+        <div class="flip-wrap">
+          <div class="flip-card" id="flip-card">
+            <div class="flip-face flip-front">
+              <div class="card-top-bar">
+                <button class="icon-btn" id="btn-star">☆</button>
+                <button class="icon-btn" id="btn-delete-word" style="font-size: 17px;">🗑️</button>
+              </div>
+              <div class="word-en" id="fc-english"></div>
+              <div class="muted" id="fc-phonetic" style="font-size: 15px; margin-top: 6px;"></div>
+              <button class="icon-btn" id="btn-speak-word" style="font-size: 32px; margin-top: 14px;">🔊</button>
+              <div class="muted" style="position: absolute; bottom: 14px; font-size: 12px;">點擊卡片翻面看解釋</div>
+            </div>
+            <div class="flip-face flip-back">
+              <span class="badge" id="fc-pos"></span>
+              <div class="word-zh" id="fc-chinese"></div>
+              <div class="example-box hidden" id="fc-example-box">
+                <span id="fc-example-text"></span>
+                <button class="icon-btn" id="btn-speak-ex" style="font-size: 20px;">🔊</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn btn-outline" id="btn-prev">⬅️ 上一個</button>
+          <button class="btn" id="btn-next">下一個 ➡️</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 分頁 2：線上對戰 -->
+    <section id="view-pvp" class="hidden">
+      <!-- 大廳 -->
+      <div id="pvp-lobby" class="card col">
+        <div class="center">
+          <div style="font-size: 24px; font-weight: 900;">線上對戰</div>
+          <div class="muted" style="margin-top: 4px;">限時 10 秒競速作答 · 最後一題分數加倍 · Android / iPhone 互通</div>
+        </div>
+
+        <div id="lobby-form" class="col" style="margin-top: 8px;">
+          <label class="muted">你的對戰暱稱（同步至排行榜）</label>
+          <input id="pvp-nickname" placeholder="例如：座號＋姓名" maxlength="20" />
+
+          <label class="muted">開房題庫（建立新房間時使用）</label>
+          <select id="pvp-category"></select>
+          <button class="btn" id="btn-create-room">建立新房間</button>
+
+          <hr style="width: 100%; border: none; border-top: 1px solid var(--border); margin: 6px 0;" />
+
+          <label class="muted">加入好友房間（輸入 4 位數房號）</label>
+          <input id="pvp-room-input" inputmode="numeric" maxlength="4" placeholder="例如：1234" />
+          <button class="btn" id="btn-join-room" style="background: #0f766e;">加入好友房間</button>
+          <div id="lobby-status" class="center" style="color: var(--primary); font-weight: 700; font-size: 14px;"></div>
+        </div>
+
+        <div id="lobby-waiting" class="col center hidden" style="padding: 12px 0;">
+          <div class="muted">你的對戰房號（告訴同學或輸入到 Android 版）</div>
+          <div id="waiting-code" style="font-size: 52px; font-weight: 900; letter-spacing: 8px; color: var(--primary);">----</div>
+          <div class="muted">⏳ 等待對手加入房間中...</div>
+          <button class="btn btn-outline" id="btn-cancel-room" style="margin-top: 10px;">取消等待並關閉房間</button>
+        </div>
+      </div>
+
+      <!-- 對戰考場 -->
+      <div id="pvp-battle" class="col hidden">
+        <div class="card" style="padding: 14px 16px;">
+          <div class="scoreboard">
+            <div>
+              <div class="muted" id="b-my-name" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">我</div>
+              <div class="row" style="gap: 2px; align-items: baseline;">
+                <span class="score-num" id="b-my-score" style="color: var(--primary);">0</span>
+                <span class="gain-tag" id="b-my-gain" style="color: #2e7d32;"></span>
+              </div>
+              <div id="b-my-state" style="font-size: 11px; color: var(--muted);">作答中...</div>
+            </div>
+            <div class="center">
+              <div id="battle-timer-text" style="font-size: 26px; font-weight: 900;">10s</div>
+              <div class="muted" id="b-q-progress" style="font-size: 12px;">第 1 / 10 題</div>
+            </div>
+            <div style="text-align: right;">
+              <div class="muted" id="b-enemy-name" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">對手</div>
+              <div class="row" style="gap: 2px; align-items: baseline; justify-content: flex-end;">
+                <span class="gain-tag" id="b-enemy-gain" style="color: var(--orange);"></span>
+                <span class="score-num" id="b-enemy-score" style="color: var(--danger);">0</span>
+              </div>
+              <div id="b-enemy-state" style="font-size: 11px; color: var(--muted);">思考中...</div>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="battle-timer-bar"></div>
+          </div>
+        </div>
+
+        <div class="card center col" style="padding: 24px 16px;">
+          <div id="b-double-badge" class="badge hidden" style="background: rgba(255,109,0,0.16); color: #e65100;">🔥 壓軸最後一題 · 分數雙倍 (×2)！</div>
+          <div id="b-word" style="font-size: 38px; font-weight: 900; word-break: break-word;"></div>
+          <div id="b-hint" class="muted" style="font-weight: 600;">越快答對分數越高！</div>
+        </div>
+
+        <div id="b-options"></div>
+        <button class="btn btn-outline" id="btn-quit-battle">投降離開</button>
+      </div>
+
+      <!-- 結算 / 中止畫面 -->
+      <div id="pvp-result" class="card center col hidden" style="padding: 32px 20px;">
+        <div id="res-emoji" style="font-size: 80px;">🏆</div>
+        <div id="res-title" style="font-size: 28px; font-weight: 900;">你贏了！</div>
+        <div id="res-sub" class="muted"></div>
+        <div id="res-score" style="font-size: 48px; font-weight: 900; color: var(--primary); margin: 6px 0;">0 : 0</div>
+        <div id="res-sync-badge" class="badge">⚔️ 戰績已自動同步至線上對戰排行榜</div>
+        <button class="btn" id="btn-back-lobby" style="margin-top: 16px;">返回大廳</button>
+      </div>
+    </section>
+
+    <!-- 分頁 3：線上對戰排行榜 -->
+    <section id="view-leaderboard" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" id="tab-lb-wins">🏆 勝場排行</button>
+        <button class="tab-btn" id="tab-lb-score">⚔️ 對戰總分</button>
+      </div>
+
+      <div class="card row between" style="margin-bottom: 14px; background: var(--surface-alt);">
+        <div>
+          <div style="font-weight: 800; font-size: 16px;" id="lb-my-name">尚未設定暱稱</div>
+          <div class="muted" id="lb-my-record">0 勝 0 敗 0 平（勝率 0%）</div>
+          <div class="muted" id="lb-my-total">線上對戰累積：0 分</div>
+        </div>
+        <div class="col" style="align-items: flex-end; gap: 6px;">
+          <span class="badge" id="lb-my-rank" style="background: var(--primary); color: #fff;">未上榜</span>
+          <div class="row" style="gap: 4px;">
+            <button class="btn btn-outline btn-sm" id="btn-lb-edit-name">✏️ 改名</button>
+            <button class="btn btn-outline btn-sm" id="btn-lb-refresh">🔄</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="lb-list"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="vocab"><span class="ico">📚</span><span>單字本</span></button>
+    <button class="nav-item" data-tab="pvp"><span class="ico">👑</span><span>對戰</span></button>
+    <button class="nav-item" data-tab="leaderboard"><span class="ico">🏆</span><span>對戰排行</span></button>
+  </nav>
+
+  <!-- 匯入 5 位數雲端題庫彈窗 -->
+  <div id="modal-import" class="modal-bg hidden">
+    <div class="modal-box col">
+      <h3 style="margin: 0;">☁️ 下載雲端題庫</h3>
+      <div class="muted">輸入同學在 Android 或網頁版分享的 5 位數代碼：</div>
+      <input id="import-code-input" inputmode="numeric" maxlength="5" placeholder="例如：58291" />
+      <div id="import-status" class="muted" style="color: var(--primary); font-weight: 700;"></div>
+      <div class="row">
+        <button class="btn btn-outline" id="btn-close-import">取消</button>
+        <button class="btn" id="btn-confirm-import">下載</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 手動新增單字彈窗 -->
+  <div id="modal-add" class="modal-bg hidden">
+    <div class="modal-box col">
+      <h3 style="margin: 0;">＋ 新增單字</h3>
+      <input id="add-cat" placeholder="分類名稱（例如：Unit 1）" />
+      <input id="add-en" placeholder="英文單字（必填）" />
+      <input id="add-zh" placeholder="中文翻譯（必填）" />
+      <div class="row">
+        <input id="add-pos" placeholder="詞性 (n. / v.)" />
+        <input id="add-phonetic" placeholder="音標（選填）" />
+      </div>
+      <textarea id="add-ex" rows="2" placeholder="英文例句（選填）"></textarea>
+      <div class="row">
+        <button class="btn btn-outline" id="btn-close-add">取消</button>
+        <button class="btn" id="btn-confirm-add">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getDatabase, ref, get, set, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    // =========================================================
+    // 👉 請把你在 Firebase Console 複製的 firebaseConfig 貼在這裡
+    //    （務必確認裡面有 databaseURL 那一行）
+    // =========================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCR7Jdyc0AaE3RvVovljFJzQBvv75h7TgQ",
+      authDomain: "my-vocab-a037d.firebaseapp.com",
+      databaseURL: "https://my-vocab-a037d-default-rtdb.firebaseio.com",
+      projectId: "my-vocab-a037d",
+      storageBucket: "my-vocab-a037d.firebasestorage.app",
+      messagingSenderId: "288583310741",
+      appId: "1:288583310741:web:3fdabb39cb8def2aafea9c",
+      measurementId: "G-29M3BP447X"
+    };
+
+    const isConfigured = !firebaseConfig.databaseURL.includes("你的專案");
+    let db = null;
+    if (isConfigured) {
+      const app = initializeApp(firebaseConfig);
+      db = getDatabase(app);
+    } else {
+      document.getElementById("config-warning").classList.remove("hidden");
+    }
+
+    // ---------- 工具與本機資料 ----------
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function toast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function speak(text) {
+      if (!text || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "en-US";
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+
+    function getUserId() {
+      let uid = localStorage.getItem("myvocab_uid");
+      if (!uid) {
+        uid = (crypto.randomUUID ? crypto.randomUUID() : "web-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10));
+        localStorage.setItem("myvocab_uid", uid);
+      }
+      return uid;
+    }
+
+    function getNickname() { return localStorage.getItem("myvocab_nickname") || ""; }
+    function setNickname(name) { localStorage.setItem("myvocab_nickname", name.trim()); }
+
+    function getLocalStats() {
+      return {
+        wins: Number(localStorage.getItem("pvp_wins") || 0),
+        losses: Number(localStorage.getItem("pvp_losses") || 0),
+        draws: Number(localStorage.getItem("pvp_draws") || 0),
+        battleScore: Number(localStorage.getItem("pvp_battle_score") || 0)
+      };
+    }
+
+    function syncPvpToFirebase() {
+      if (!db) return;
+      const nickname = getNickname();
+      if (!nickname) return;
+      const stats = getLocalStats();
+      set(ref(db, `pvp_leaderboard/${getUserId()}`), {
+        nickname,
+        wins: stats.wins,
+        losses: stats.losses,
+        draws: stats.draws,
+        battleScore: stats.battleScore,
+        updatedAt: Date.now()
+      });
+    }
+
+    function recordOnlineBattleResult(myScore, enemyScore) {
+      const s = getLocalStats();
+      if (myScore > enemyScore) s.wins += 1;
+      else if (myScore < enemyScore) s.losses += 1;
+      else s.draws += 1;
+      s.battleScore += Math.max(0, myScore);
+
+      localStorage.setItem("pvp_wins", String(s.wins));
+      localStorage.setItem("pvp_losses", String(s.losses));
+      localStorage.setItem("pvp_draws", String(s.draws));
+      localStorage.setItem("pvp_battle_score", String(s.battleScore));
+      syncPvpToFirebase();
+    }
+
+    // 單字本儲存
+    let words = [];
+    try { words = JSON.parse(localStorage.getItem("myvocab_words") || "[]"); } catch (_) { words = []; }
+    function saveWords() { localStorage.setItem("myvocab_words", JSON.stringify(words)); }
+
+    let selectedCat = "";
+    let cardIdx = 0;
+
+    // 深淺模式
+    if (localStorage.getItem("myvocab_dark") === "1") {
+      document.body.classList.add("dark");
+      $("btn-theme").textContent = "☀️";
+    }
+    $("btn-theme").onclick = () => {
+      const dark = document.body.classList.toggle("dark");
+      localStorage.setItem("myvocab_dark", dark ? "1" : "0");
+      $("btn-theme").textContent = dark ? "☀️" : "🌙";
+    };
+
+    // ---------- 底部導覽切換 ----------
+    const titles = { vocab: "📚 MyVocab 單字本", pvp: "線上對戰", leaderboard: "⚔️ 線上對戰排行榜" };
+    function switchTab(tab) {
+      ["vocab", "pvp", "leaderboard"].forEach((t) => {
+        $(`view-${t}`).classList.toggle("hidden", t !== tab);
+      });
+      document.querySelectorAll(".nav-item").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      $("header-title").textContent = titles[tab];
+      if (tab === "vocab") renderVocab();
+      if (tab === "pvp") refreshPvpCategories();
+      if (tab === "leaderboard") loadLeaderboard();
+    }
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      btn.onclick = () => switchTab(btn.dataset.tab);
+    });
+
+    // ---------- 分頁 1：單字本邏輯 ----------
+    function getCategories() {
+      const setCats = [...new Set(words.map((w) => w.category).filter(Boolean))].sort();
+      return ["⭐ 星號收藏", ...setCats];
+    }
+    function getCurrentCatWords() {
+      if (selectedCat === "⭐ 星號收藏") {
+        return words.filter((w) => w.isStarred).sort((a, b) => a.english.localeCompare(b.english));
+      }
+      return words.filter((w) => w.category === selectedCat).sort((a, b) => a.english.localeCompare(b.english));
+    }
+
+    function renderVocab() {
+      const cats = getCategories();
+      if (!selectedCat || !cats.includes(selectedCat)) {
+        selectedCat = cats.length > 1 ? cats[1] : cats[0];
+      }
+      $("category-select").innerHTML = cats.map((c) => `<option value="${esc(c)}" ${c === selectedCat ? "selected" : ""}>${esc(c)}</option>`).join("");
+
+      const list = getCurrentCatWords();
+      if (list.length === 0) {
+        $("vocab-empty").classList.remove("hidden");
+        $("vocab-card-area").classList.add("hidden");
+        $("card-progress").textContent = "0 / 0 張";
+        return;
+      }
+      $("vocab-empty").classList.add("hidden");
+      $("vocab-card-area").classList.remove("hidden");
+
+      if (cardIdx >= list.length) cardIdx = list.length - 1;
+      if (cardIdx < 0) cardIdx = 0;
+
+      const w = list[cardIdx];
+      $("card-progress").textContent = `進度：第 ${cardIdx + 1} / ${list.length} 張`;
+      $("flip-card").classList.remove("flipped");
+      $("fc-english").textContent = w.english;
+      $("fc-phonetic").textContent = w.phonetic || "";
+      $("btn-star").textContent = w.isStarred ? "⭐" : "☆";
+      $("fc-pos").textContent = w.partOfSpeech || "";
+      $("fc-pos").classList.toggle("hidden", !w.partOfSpeech);
+      $("fc-chinese").textContent = w.chinese;
+
+      if (w.example) {
+        $("fc-example-box").classList.remove("hidden");
+        $("fc-example-text").textContent = `“${w.example}”`;
+      } else {
+        $("fc-example-box").classList.add("hidden");
+      }
+    }
+
+    $("category-select").onchange = (e) => { selectedCat = e.target.value; cardIdx = 0; renderVocab(); };
+    $("flip-card").onclick = () => $("flip-card").classList.toggle("flipped");
+    $("btn-speak-word").onclick = (e) => { e.stopPropagation(); const w = getCurrentCatWords()[cardIdx]; if (w) speak(w.english); };
+    $("btn-speak-ex").onclick = (e) => { e.stopPropagation(); const w = getCurrentCatWords()[cardIdx]; if (w) speak(w.example); };
+    $("btn-star").onclick = (e) => {
+      e.stopPropagation();
+      const w = getCurrentCatWords()[cardIdx];
+      if (!w) return;
+      w.isStarred = !w.isStarred;
+      saveWords();
+      renderVocab();
+    };
+    $("btn-delete-word").onclick = (e) => {
+      e.stopPropagation();
+      const w = getCurrentCatWords()[cardIdx];
+      if (!w || !confirm(`確定要刪除「${w.english}」嗎？`)) return;
+      words = words.filter((item) => item !== w);
+      saveWords();
+      renderVocab();
+    };
+    $("btn-prev").onclick = () => {
+      const len = getCurrentCatWords().length;
+      if (!len) return;
+      cardIdx = (cardIdx - 1 + len) % len;
+      renderVocab();
+      speak(getCurrentCatWords()[cardIdx]?.english);
+    };
+    $("btn-next").onclick = () => {
+      const len = getCurrentCatWords().length;
+      if (!len) return;
+      cardIdx = (cardIdx + 1) % len;
+      renderVocab();
+      speak(getCurrentCatWords()[cardIdx]?.english);
+    };
+
+    // 雲端下載 5 位數題庫（相容 Android shared_folders）
+    $("btn-open-import").onclick = () => {
+      $("import-code-input").value = "";
+      $("import-status").textContent = "";
+      $("modal-import").classList.remove("hidden");
+    };
+    $("btn-close-import").onclick = () => $("modal-import").classList.add("hidden");
+    $("btn-confirm-import").onclick = async () => {
+      if (!db) return toast("請先在 index.html 設定 firebaseConfig");
+      const code = $("import-code-input").value.trim();
+      if (!code) return;
+      $("import-status").textContent = "下載中...";
+      try {
+        const snap = await get(ref(db, `shared_folders/${code}`));
+        if (!snap.exists()) {
+          $("import-status").textContent = "找不到這組題庫喔！請檢查代碼。";
+          return;
+        }
+        const raw = snap.val();
+        const arr = Array.isArray(raw) ? raw : Object.values(raw || {});
+        const newCat = `雲端_${code}`;
+        let added = 0;
+        arr.forEach((item) => {
+          if (item && item.english && item.chinese) {
+            words.push({
+              id: Date.now() + Math.random(),
+              category: newCat,
+              english: String(item.english).trim(),
+              chinese: String(item.chinese).trim(),
+              partOfSpeech: String(item.partOfSpeech || ""),
+              phonetic: String(item.phonetic || ""),
+              example: String(item.example || ""),
+              isStarred: false,
+              wrongCount: 0
+            });
+            added++;
+          }
+        });
+        saveWords();
+        selectedCat = newCat;
+        cardIdx = 0;
+        $("modal-import").classList.add("hidden");
+        renderVocab();
+        toast(`成功載入 ${added} 個單字！`);
+      } catch (_) {
+        $("import-status").textContent = "連線失敗，請檢查網路或 Firebase 規則";
+      }
+    };
+
+    // 分享目前分類為 5 位數代碼
+    $("btn-share-cat").onclick = async () => {
+      if (!db) return toast("請先設定 firebaseConfig");
+      const list = getCurrentCatWords();
+      if (!list.length) return toast("目前分類沒有單字可以分享");
+      const code = String(Math.floor(10000 + Math.random() * 90000));
+      const payload = list.map((w) => ({
+        id: 0,
+        category: w.category || selectedCat,
+        english: w.english,
+        chinese: w.chinese,
+        partOfSpeech: w.partOfSpeech || "",
+        phonetic: w.phonetic || "",
+        example: w.example || "",
+        isStarred: false,
+        wrongCount: 0
+      }));
+      try {
+        await set(ref(db, `shared_folders/${code}`), payload);
+        alert(`上傳成功！\n\n請將這組 5 位數代碼告訴同學：\n【 ${code} 】`);
+      } catch (_) {
+        toast("上傳失敗，請檢查網路");
+      }
+    };
+
+    // 新增單字
+    $("btn-open-add").onclick = () => {
+      $("add-cat").value = (selectedCat && selectedCat !== "⭐ 星號收藏") ? selectedCat : "一般單字";
+      $("add-en").value = "";
+      $("add-zh").value = "";
+      $("add-pos").value = "";
+      $("add-phonetic").value = "";
+      $("add-ex").value = "";
+      $("modal-add").classList.remove("hidden");
+    };
+    $("btn-close-add").onclick = () => $("modal-add").classList.add("hidden");
+    $("btn-confirm-add").onclick = () => {
+      const cat = $("add-cat").value.trim() || "一般單字";
+      const en = $("add-en").value.trim();
+      const zh = $("add-zh").value.trim();
+      if (!en || !zh) return toast("請填寫英文單字與中文翻譯");
+      words.push({
+        id: Date.now() + Math.random(),
+        category: cat,
+        english: en,
+        chinese: zh,
+        partOfSpeech: $("add-pos").value.trim(),
+        phonetic: $("add-phonetic").value.trim(),
+        example: $("add-ex").value.trim(),
+        isStarred: false,
+        wrongCount: 0
+      });
+      saveWords();
+      selectedCat = cat;
+      $("modal-add").classList.add("hidden");
+      renderVocab();
+      toast("已新增單字");
+    };
+
+    // ---------- 分頁 2：線上對戰（與 Android 100% 互通） ----------
+    let lobbyUnsub = null;
+    let battleUnsub = null;
+    let timerInterval = null;
+    let waitingCode = "";
+
+    const battle = {
+      roomCode: "",
+      isPlayer1: false,
+      p1Name: "Player 1",
+      p2Name: "Player 2",
+      p1Score: 0,
+      p2Score: 0,
+      currentIndex: -1,
+      questions: [],
+      p1Choice: null,
+      p2Choice: null,
+      p1Gain: 0,
+      p2Gain: 0,
+      abandonedBy: "",
+      hasSubmittedLocal: false,
+      timeLeftMs: 10000,
+      isGameOver: false,
+      recorded: false,
+      advancedIndex: -1,
+      fallbackTimer: null
+    };
+
+    function refreshPvpCategories() {
+      $("pvp-nickname").value = getNickname();
+      const cats = [...new Set(words.map((w) => w.category).filter(Boolean))].sort();
+      const opts = [`<option value="__ALL__">全部單字 (${words.length} 字)</option>`]
+        .concat(cats.map((c) => {
+          const cnt = words.filter((w) => w.category === c).length;
+          return `<option value="${esc(c)}">${esc(c)} (${cnt} 字)</option>`;
+        }));
+      $("pvp-category").innerHTML = opts.join("");
+    }
+
+    function stopLobbyListener() {
+      if (lobbyUnsub) { lobbyUnsub(); lobbyUnsub = null; }
+    }
+
+    function stopBattle() {
+      if (battleUnsub) { battleUnsub(); battleUnsub = null; }
+      clearInterval(timerInterval);
+      clearTimeout(battle.fallbackTimer);
+    }
+
+    function showPvpPanel(panel) {
+      $("pvp-lobby").classList.toggle("hidden", panel !== "lobby");
+      $("pvp-battle").classList.toggle("hidden", panel !== "battle");
+      $("pvp-result").classList.toggle("hidden", panel !== "result");
+    }
+
+    $("btn-create-room").onclick = async () => {
+      if (!db) return toast("請先設定 firebaseConfig");
+      const name = $("pvp-nickname").value.trim();
+      if (!name) return ($("lobby-status").textContent = "請先輸入你的對戰暱稱喔！");
+      const catVal = $("pvp-category").value;
+      const pool = catVal === "__ALL__" ? words : words.filter((w) => w.category === catVal);
+      if (pool.length < 4) {
+        $("lobby-status").textContent = "該題庫少於 4 個單字，請先載入雲端題庫或選「全部單字」";
+        return;
+      }
+
+      setNickname(name);
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 10);
+      const questions = shuffled.map((w) => {
+        const wrongs = pool
+          .filter((x) => x.english !== w.english && x.chinese !== w.chinese)
+          .sort(() => Math.random() - 0.5)
+          .filter((x, idx, arr) => arr.findIndex((y) => y.chinese === x.chinese) === idx)
+          .slice(0, 3)
+          .map((x) => x.chinese);
+        const allOptions = [...wrongs, w.chinese].sort(() => Math.random() - 0.5);
+        return { english: w.english, answer: w.chinese, options: allOptions };
+      });
+
+      await set(ref(db, `rooms/${code}`), {
+        player1: name,
+        player1Score: 0,
+        player2Score: 0,
+        status: "waiting",
+        currentQuestionIndex: 0,
+        questions
+      });
+
+      waitingCode = code;
+      $("waiting-code").textContent = code;
+      $("lobby-form").classList.add("hidden");
+      $("lobby-waiting").classList.remove("hidden");
+
+      stopLobbyListener();
+      lobbyUnsub = onValue(ref(db, `rooms/${code}`), (snap) => {
+        const val = snap.val();
+        if (val && val.status === "playing") {
+          stopLobbyListener();
+          waitingCode = "";
+          startBattle(code, true);
+        }
+      });
+    };
+
+    $("btn-cancel-room").onclick = async () => {
+      stopLobbyListener();
+      if (waitingCode && db) await remove(ref(db, `rooms/${waitingCode}`));
+      waitingCode = "";
+      $("lobby-waiting").classList.add("hidden");
+      $("lobby-form").classList.remove("hidden");
+      $("lobby-status").textContent = "已取消房間";
+    };
+
+    $("btn-join-room").onclick = async () => {
+      if (!db) return toast("請先設定 firebaseConfig");
+      const name = $("pvp-nickname").value.trim();
+      const code = $("pvp-room-input").value.trim();
+      if (!name || code.length !== 4) {
+        $("lobby-status").textContent = "請輸入暱稱與完整的 4 位數房號！";
+        return;
+      }
+      setNickname(name);
+      $("lobby-status").textContent = "連線加入房間中...";
+      try {
+        const snap = await get(ref(db, `rooms/${code}`));
+        if (snap.exists() && snap.val().status === "waiting") {
+          await update(ref(db, `rooms/${code}`), { player2: name, status: "playing" });
+          $("lobby-status").textContent = "";
+          startBattle(code, false);
+        } else {
+          $("lobby-status").textContent = "找不到房間，或該房間對戰已開始！";
+        }
+      } catch (_) {
+        $("lobby-status").textContent = "連線失敗，請檢查網路";
+      }
+    };
+
+    function startQuestionTimer(qIndex) {
+      clearInterval(timerInterval);
+      clearTimeout(battle.fallbackTimer);
+      battle.timeLeftMs = 10000;
+      battle.hasSubmittedLocal = false;
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        if (battle.isGameOver || battle.abandonedBy || (battle.p1Choice && battle.p2Choice)) {
+          clearInterval(timerInterval);
+          return;
+        }
+        battle.timeLeftMs = Math.max(0, battle.timeLeftMs - 100);
+        updateTimerUI();
+
+        if (battle.timeLeftMs === 0) {
+          clearInterval(timerInterval);
+          const myChoice = battle.isPlayer1 ? battle.p1Choice : battle.p2Choice;
+          if (!battle.hasSubmittedLocal && !myChoice) {
+            battle.hasSubmittedLocal = true;
+            const cKey = battle.isPlayer1 ? "p1Choice" : "p2Choice";
+            const gKey = battle.isPlayer1 ? "p1Gain" : "p2Gain";
+            update(ref(db, `rooms/${battle.roomCode}/rounds/${qIndex}`), {
+              [cKey]: "__TIMEOUT__",
+              [gKey]: 0
+            });
+          }
+          // 房主防斷線保險機制
+          if (battle.isPlayer1) {
+            battle.fallbackTimer = setTimeout(() => {
+              if (!battle.isGameOver && !battle.abandonedBy && battle.currentIndex === qIndex && battle.advancedIndex < qIndex) {
+                battle.advancedIndex = qIndex;
+                set(ref(db, `rooms/${battle.roomCode}/currentQuestionIndex`), qIndex + 1);
+              }
+            }, 2500);
+          }
+        }
+      }, 100);
+    }
+
+    function updateTimerUI() {
+      const sec = Math.ceil(battle.timeLeftMs / 1000);
+      const tEl = $("battle-timer-text");
+      const bar = $("battle-timer-bar");
+      tEl.textContent = `${sec}s`;
+      tEl.style.color = sec <= 3 ? "var(--danger)" : "var(--text)";
+      bar.style.width = `${(battle.timeLeftMs / 10000) * 100}%`;
+      bar.style.background = sec <= 3 ? "var(--danger)" : "var(--primary)";
+    }
+
+    function renderBattleUI() {
+      if (battle.abandonedBy && !battle.isGameOver) {
+        stopBattle();
+        $("res-emoji").textContent = "🏳️";
+        $("res-title").textContent = "對戰已中止";
+        $("res-sub").textContent = `玩家「${battle.abandonedBy}」已離開房間（本場不計入排行榜）`;
+        $("res-score").textContent = "";
+        $("res-sync-badge").classList.add("hidden");
+        showPvpPanel("result");
+        return;
+      }
+
+      if (battle.isGameOver) {
+        stopBattle();
+        const myName = battle.isPlayer1 ? battle.p1Name : battle.p2Name;
+        const enemyName = battle.isPlayer1 ? battle.p2Name : battle.p1Name;
+        const myScore = battle.isPlayer1 ? battle.p1Score : battle.p2Score;
+        const enemyScore = battle.isPlayer1 ? battle.p2Score : battle.p1Score;
+
+        if (!battle.recorded) {
+          battle.recorded = true;
+          recordOnlineBattleResult(myScore, enemyScore);
+        }
+
+        const isWin = myScore > enemyScore;
+        const isDraw = myScore === enemyScore;
+        $("res-emoji").textContent = isWin ? "🏆" : (isDraw ? "🤝" : "😭");
+        $("res-title").textContent = isWin ? "你贏了！" : (isDraw ? "平手！" : "你輸了！");
+        $("res-sub").textContent = `${myName}  VS  ${enemyName}`;
+        $("res-score").textContent = `${myScore} : ${enemyScore}`;
+        $("res-sync-badge").classList.remove("hidden");
+        showPvpPanel("result");
+        return;
+      }
+
+      const q = battle.questions[battle.currentIndex];
+      if (!q) return;
+
+      const total = battle.questions.length;
+      const isLast = battle.currentIndex === total - 1;
+      const myName = battle.isPlayer1 ? battle.p1Name : battle.p2Name;
+      const enemyName = battle.isPlayer1 ? battle.p2Name : battle.p1Name;
+      const myScore = battle.isPlayer1 ? battle.p1Score : battle.p2Score;
+      const enemyScore = battle.isPlayer1 ? battle.p2Score : battle.p1Score;
+      const myChoice = battle.isPlayer1 ? battle.p1Choice : battle.p2Choice;
+      const enemyChoice = battle.isPlayer1 ? battle.p2Choice : battle.p1Choice;
+      const myGain = battle.isPlayer1 ? battle.p1Gain : battle.p2Gain;
+      const enemyGain = battle.isPlayer1 ? battle.p2Gain : battle.p1Gain;
+      const bothSubmitted = Boolean(battle.p1Choice && battle.p2Choice);
+      const myLocked = battle.hasSubmittedLocal || Boolean(myChoice) || battle.timeLeftMs === 0;
+
+      $("b-my-name").textContent = `我 (${myName})`;
+      $("b-my-score").textContent = myScore;
+      $("b-my-gain").textContent = (myChoice && myGain > 0) ? `+${myGain}` : "";
+      $("b-my-state").textContent = myChoice ? "已作答 ✓" : "作答中...";
+      $("b-my-state").style.color = myChoice ? "#2e7d32" : "var(--muted)";
+
+      $("b-enemy-name").textContent = `對手 (${enemyName})`;
+      $("b-enemy-score").textContent = enemyScore;
+      $("b-enemy-gain").textContent = (enemyChoice && enemyGain > 0) ? `+${enemyGain}` : "";
+      $("b-enemy-state").textContent = enemyChoice ? "已作答 ✓" : "思考中...";
+      $("b-enemy-state").style.color = enemyChoice ? "var(--orange)" : "var(--muted)";
+
+      $("b-q-progress").textContent = `第 ${battle.currentIndex + 1} / ${total} 題`;
+      $("b-double-badge").classList.toggle("hidden", !isLast);
+      $("b-word").textContent = q.english || "";
+      $("b-hint").textContent = bothSubmitted
+        ? "雙方作答完成，即將進入下一題..."
+        : (myChoice ? "已作答，等待對手..." : "越快答對分數越高！");
+
+      const opts = Array.isArray(q.options) ? q.options : Object.values(q.options || {});
+      const box = $("b-options");
+      box.innerHTML = "";
+      opts.forEach((opt) => {
+        const optStr = String(opt);
+        const isCorrect = optStr === q.answer;
+        const isMyPick = myChoice === optStr;
+        const isEnemyPick = (Boolean(myChoice) || bothSubmitted) && enemyChoice === optStr;
+
+        let cls = "opt-btn";
+        if ((Boolean(myChoice) || bothSubmitted) && isCorrect) cls += " correct";
+        else if (isMyPick && !isCorrect) cls += " wrong-me";
+        else if (isEnemyPick && !isCorrect) cls += " wrong-enemy";
+        else if (myLocked) cls += " muted-opt";
+
+        const btn = document.createElement("button");
+        btn.className = cls;
+        btn.innerHTML =
+          (isMyPick ? `<span class="pick-tag pick-left">我</span>` : "") +
+          `<span>${esc(optStr)}</span>` +
+          (isEnemyPick ? `<span class="pick-tag pick-right">對手</span>` : "");
+
+        btn.onclick = () => {
+          if (myLocked) return;
+          battle.hasSubmittedLocal = true;
+          const mult = isLast ? 2 : 1;
+          const speedBonus = Math.max(0, Math.min(100, Math.floor(battle.timeLeftMs / 100)));
+          const earned = (optStr === q.answer) ? (100 + speedBonus) * mult : 0;
+
+          const scoreKey = battle.isPlayer1 ? "player1Score" : "player2Score";
+          const cKey = battle.isPlayer1 ? "p1Choice" : "p2Choice";
+          const gKey = battle.isPlayer1 ? "p1Gain" : "p2Gain";
+          const idx = battle.currentIndex;
+
+          update(ref(db, `rooms/${battle.roomCode}`), {
+            [scoreKey]: myScore + earned,
+            [`rounds/${idx}/${cKey}`]: optStr,
+            [`rounds/${idx}/${gKey}`]: earned
+          });
+        };
+        box.appendChild(btn);
+      });
+    }
+
+    function startBattle(code, isP1) {
+      stopBattle();
+      Object.assign(battle, {
+        roomCode: code,
+        isPlayer1: isP1,
+        p1Name: "Player 1",
+        p2Name: "Player 2",
+        p1Score: 0,
+        p2Score: 0,
+        currentIndex: -1,
+        questions: [],
+        p1Choice: null,
+        p2Choice: null,
+        p1Gain: 0,
+        p2Gain: 0,
+        abandonedBy: "",
+        hasSubmittedLocal: false,
+        timeLeftMs: 10000,
+        isGameOver: false,
+        recorded: false,
+        advancedIndex: -1
+      });
+
+      showPvpPanel("battle");
+
+      battleUnsub = onValue(ref(db, `rooms/${code}`), (snap) => {
+        const d = snap.val();
+        if (!d) return;
+
+        battle.p1Name = d.player1 || "Player 1";
+        battle.p2Name = d.player2 || "Player 2";
+        battle.p1Score = Number(d.player1Score || 0);
+        battle.p2Score = Number(d.player2Score || 0);
+        battle.abandonedBy = d.abandonedBy || "";
+
+        if (battle.questions.length === 0 && d.questions) {
+          battle.questions = (Array.isArray(d.questions) ? d.questions : Object.values(d.questions)).filter(Boolean);
+        }
+
+        const newIdx = Number(d.currentQuestionIndex || 0);
+        const roundObj = (d.rounds && d.rounds[newIdx]) ? d.rounds[newIdx] : {};
+        battle.p1Choice = roundObj.p1Choice ?? null;
+        battle.p2Choice = roundObj.p2Choice ?? null;
+        battle.p1Gain = Number(roundObj.p1Gain || 0);
+        battle.p2Gain = Number(roundObj.p2Gain || 0);
+
+        if (battle.questions.length > 0 && newIdx >= battle.questions.length) {
+          battle.currentIndex = newIdx;
+          battle.isGameOver = true;
+          renderBattleUI();
+          return;
+        }
+
+        if (newIdx !== battle.currentIndex) {
+          battle.currentIndex = newIdx;
+          startQuestionTimer(newIdx);
+        }
+
+        // 雙方皆作答完成後，房主停頓 1.8 秒統一推進下一題
+        if (battle.isPlayer1 && !battle.abandonedBy && battle.p1Choice && battle.p2Choice && battle.advancedIndex < newIdx) {
+          battle.advancedIndex = newIdx;
+          clearInterval(timerInterval);
+          clearTimeout(battle.fallbackTimer);
+          setTimeout(() => {
+            if (!battle.isGameOver && !battle.abandonedBy && battle.currentIndex === newIdx) {
+              set(ref(db, `rooms/${battle.roomCode}/currentQuestionIndex`), newIdx + 1);
+            }
+          }, 1800);
+        }
+
+        renderBattleUI();
+      });
+    }
+
+    $("btn-quit-battle").onclick = () => {
+      const myName = battle.isPlayer1 ? battle.p1Name : battle.p2Name;
+      if (db && battle.roomCode) {
+        set(ref(db, `rooms/${battle.roomCode}/abandonedBy`), myName);
+      }
+      stopBattle();
+      $("lobby-waiting").classList.add("hidden");
+      $("lobby-form").classList.remove("hidden");
+      showPvpPanel("lobby");
+    };
+
+    $("btn-back-lobby").onclick = () => {
+      stopBattle();
+      $("lobby-waiting").classList.add("hidden");
+      $("lobby-form").classList.remove("hidden");
+      $("pvp-room-input").value = "";
+      showPvpPanel("lobby");
+    };
+
+    // ---------- 分頁 3：線上對戰排行榜 ----------
+    let lbMode = "wins";
+    let lbEntries = [];
+
+    function renderLeaderboard() {
+      const myUid = getUserId();
+      const myName = getNickname();
+      const s = getLocalStats();
+      const total = s.wins + s.losses + s.draws;
+      const rate = total > 0 ? Math.floor((s.wins * 100) / total) : 0;
+
+      $("lb-my-name").textContent = myName ? `選手：${myName}` : "尚未設定暱稱（點右側改名）";
+      $("lb-my-record").textContent = `${s.wins} 勝 ${s.losses} 敗 ${s.draws} 平（勝率 ${rate}%）`;
+      $("lb-my-total").textContent = `線上對戰累積：${s.battleScore} 分`;
+
+      const sorted = [...lbEntries].sort((a, b) => {
+        if (lbMode === "wins") {
+          return (b.wins - a.wins) || (b.winRate - a.winRate) || (b.battleScore - a.battleScore);
+        }
+        return (b.battleScore - a.battleScore) || (b.wins - a.wins);
+      });
+
+      const myRank = sorted.findIndex((e) => e.userId === myUid);
+      $("lb-my-rank").textContent = myRank >= 0 ? `第 ${myRank + 1} 名` : "未上榜";
+
+      if (sorted.length === 0) {
+        $("lb-list").innerHTML = `<div class="card center muted">目前還沒有線上對戰紀錄，快找朋友開房打一場吧！</div>`;
+        return;
+      }
+
+      $("lb-list").innerHTML = sorted.map((item, idx) => {
+        const badge = idx === 0 ? "🥇" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : `#${idx + 1}`));
+        const isMe = item.userId === myUid;
+        return `
+          <div class="rank-item ${isMe ? "me" : ""}">
+            <div style="width: 38px; font-size: ${idx < 3 ? 24 : 16}px; font-weight: 800;">${badge}</div>
+            <div style="flex: 1; min-width: 0;">
+              <div style="font-weight: 800; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                ${esc(item.nickname)}${isMe ? "（我）" : ""}
+              </div>
+              <div class="muted">${item.wins} 勝 ${item.losses} 敗 · 勝率 ${item.winRate}% · 總分 ${item.battleScore}</div>
+            </div>
+            <div style="font-size: 19px; font-weight: 900; color: ${lbMode === "wins" ? "#ff6d00" : "var(--primary)"};">
+              ${lbMode === "wins" ? `${item.wins} 勝` : `${item.battleScore} 分`}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    async function loadLeaderboard() {
+      if (!db) {
+        renderLeaderboard();
+        return;
+      }
+      if (getNickname()) syncPvpToFirebase();
+      $("lb-list").innerHTML = `<div class="card center muted">讀取排行榜中...</div>`;
+      try {
+        const snap = await get(ref(db, "pvp_leaderboard"));
+        const list = [];
+        if (snap.exists()) {
+          const val = snap.val();
+          Object.keys(val).forEach((uid) => {
+            const c = val[uid] || {};
+            const wins = Number(c.wins || 0);
+            const losses = Number(c.losses || 0);
+            const draws = Number(c.draws || 0);
+            const matches = wins + losses + draws;
+            list.push({
+              userId: uid,
+              nickname: c.nickname || "匿名挑戰者",
+              wins,
+              losses,
+              draws,
+              winRate: matches > 0 ? Math.floor((wins * 100) / matches) : 0,
+              battleScore: Number(c.battleScore || 0)
+            });
+          });
+        }
+        lbEntries = list;
+        renderLeaderboard();
+      } catch (_) {
+        $("lb-list").innerHTML = `<div class="card center" style="color: var(--danger);">讀取失敗，請檢查網路連線</div>`;
+      }
+    }
+
+    $("tab-lb-wins").onclick = () => {
+      lbMode = "wins";
+      $("tab-lb-wins").classList.add("active");
+      $("tab-lb-score").classList.remove("active");
+      renderLeaderboard();
+    };
+    $("tab-lb-score").onclick = () => {
+      lbMode = "score";
+      $("tab-lb-score").classList.add("active");
+      $("tab-lb-wins").classList.remove("active");
+      renderLeaderboard();
+    };
+    $("btn-lb-refresh").onclick = loadLeaderboard;
+    $("btn-lb-edit-name").onclick = () => {
+      const next = prompt("輸入你的線上對戰暱稱：", getNickname());
+      if (next && next.trim()) {
+        setNickname(next.trim());
+        syncPvpToFirebase();
+        loadLeaderboard();
+        toast("已更新暱稱");
+      }
+    };
+
+    // 初始畫面
+    renderVocab();
+  </script>
+</body>
+</html>
