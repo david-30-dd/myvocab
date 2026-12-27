@@ -196,8 +196,8 @@
       align-items: center;
       gap: 8px;
     }
-    .score-num { font-size: 28px; font-weight: 900; line-height: 1.1; }
-    .gain-tag { font-size: 14px; font-weight: 800; margin-left: 4px; }
+    .score-num { font-size: 24px; font-weight: 900; line-height: 1.1; white-space: nowrap; }
+    .gain-tag { font-size: 13px; font-weight: 800; margin-left: 4px; white-space: nowrap; }
     .progress-track {
       width: 100%;
       height: 8px;
@@ -411,7 +411,7 @@
     <section id="view-pvp" class="hidden">
       <div id="pvp-lobby" class="card col">
         <div class="center">
-          <div style="font-size: 24px; font-weight: 900;">👑 線上對戰</div>
+          <div style="font-size: 24px; font-weight: 900;">⚔️ 線上對戰</div>
           <div class="muted" style="margin-top: 4px;">限時 10 秒競速作答 · 最後一題分數加倍 · Android / iPhone 互通</div>
         </div>
 
@@ -424,7 +424,7 @@
             <select id="pvp-category"></select>
             <button class="btn btn-outline btn-sm" id="btn-refresh-online-pvp" title="重新載入線上題庫">🔄</button>
           </div>
-          <button class="btn" id="btn-create-room">建立新房間</button>
+          <button class="btn" id="btn-create-room">建立新房間（限時 10 題）</button>
 
           <hr style="width: 100%; border: none; border-top: 1px solid var(--border); margin: 6px 0;" />
 
@@ -455,7 +455,7 @@
               <div id="b-my-state" style="font-size: 11px; color: var(--muted);">作答中...</div>
             </div>
             <div class="center">
-              <div id="battle-timer-text" style="font-size: 26px; font-weight: 900;">10s</div>
+              <div id="battle-timer-text" style="font-size: 24px; font-weight: 900;">10s</div>
               <div class="muted" id="b-q-progress" style="font-size: 12px;">第 1 / 10 題</div>
             </div>
             <div style="text-align: right;">
@@ -487,9 +487,11 @@
         <div id="res-emoji" style="font-size: 80px;">🏆</div>
         <div id="res-title" style="font-size: 28px; font-weight: 900;">你贏了！</div>
         <div id="res-sub" class="muted"></div>
-        <div id="res-score" style="font-size: 48px; font-weight: 900; color: var(--primary); margin: 6px 0;">0 : 0</div>
+        <div id="res-score" style="font-size: clamp(28px, 9vw, 44px); font-weight: 900; color: var(--primary); margin: 6px 0; white-space: nowrap;">0 : 0</div>
         <div id="res-sync-badge" class="badge">⚔️ 戰績已自動同步至線上對戰排行榜</div>
-        <button class="btn" id="btn-back-lobby" style="margin-top: 16px;">返回大廳</button>
+        <div id="res-rematch-status" class="hidden" style="font-size: 14px; font-weight: 800; color: #ff6d00; margin-top: 8px;"></div>
+        <button class="btn" id="btn-rematch" style="margin-top: 12px;">🔄 再來一場</button>
+        <button class="btn btn-outline" id="btn-back-lobby">返回大廳</button>
       </div>
     </section>
 
@@ -521,7 +523,7 @@
 
   <nav class="bottom-nav">
     <button class="nav-item active" data-tab="vocab"><span class="ico">📚</span><span>單字本</span></button>
-    <button class="nav-item" data-tab="pvp"><span class="ico">👑</span><span>對戰</span></button>
+    <button class="nav-item" data-tab="pvp"><span class="ico">⚔️</span><span>對戰</span></button>
     <button class="nav-item" data-tab="leaderboard"><span class="ico">🏆</span><span>對戰排行</span></button>
   </nav>
 
@@ -682,7 +684,7 @@
     try { words = JSON.parse(localStorage.getItem("myvocab_words") || "[]"); } catch (_) { words = []; }
     function saveWords() { localStorage.setItem("myvocab_words", JSON.stringify(words)); }
 
-    let onlineFolders = []; // [{ code, name, words: [...] }]
+    let onlineFolders = [];
     let selectedVocabKey = "";
     let selectedPvpKey = "";
     let cardIdx = 0;
@@ -760,7 +762,7 @@
     };
 
     // ---------- 底部導覽切換 ----------
-    const titles = { vocab: "📚 MyVocab 單字本", pvp: "👑 線上對戰", leaderboard: "⚔️ 線上對戰排行榜" };
+    const titles = { vocab: "📚 MyVocab 單字本", pvp: "⚔️ 線上對戰", leaderboard: "⚔️ 線上對戰排行榜" };
     function switchTab(tab) {
       ["vocab", "pvp", "leaderboard"].forEach((t) => {
         $(`view-${t}`).classList.toggle("hidden", t !== tab);
@@ -787,7 +789,6 @@
         BUILTIN_PACK.key
       ]);
 
-      // 自動挑一個有單字的預設分類（優先本機 -> 線上題庫 -> 內建題庫）
       if (!selectedVocabKey || !validKeys.has(selectedVocabKey)) {
         if (localCats.length > 0) selectedVocabKey = `LOCAL::${localCats[0]}`;
         else if (onlineFolders.length > 0) selectedVocabKey = `ONLINE::${onlineFolders[0].code}`;
@@ -898,7 +899,7 @@
       speak(getWordsByKey(selectedVocabKey)[cardIdx]?.english);
     };
 
-    // 一鍵將線上 / 內建題庫存到本機（即可收藏、編輯）
+    // 一鍵將線上 / 內建題庫存到本機
     $("btn-save-online").onclick = () => {
       const list = getWordsByKey(selectedVocabKey);
       if (!list.length) return;
@@ -1056,20 +1057,40 @@
       p2Name: "Player 2",
       p1Score: 0,
       p2Score: 0,
+      matchNumber: 1,
       currentIndex: -1,
+      wordPool: [],
       questions: [],
       p1Choice: null,
       p2Choice: null,
       p1Gain: 0,
       p2Gain: 0,
       abandonedBy: "",
+      p1Rematch: false,
+      p2Rematch: false,
+      leftResultBy: "",
       hasSubmittedLocal: false,
       timeLeftMs: 10000,
       isGameOver: false,
-      recorded: false,
+      recordedMatch: 0,
+      rematchTriggeredForMatch: 0,
       advancedIndex: -1,
       fallbackTimer: null
     };
+
+    function buildWebBattleQuestions(pool) {
+      const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 10);
+      return shuffled.map((w) => {
+        const wrongs = pool
+          .filter((x) => x.english !== w.english && x.chinese !== w.chinese)
+          .sort(() => Math.random() - 0.5)
+          .filter((x, idx, arr) => arr.findIndex((y) => y.chinese === x.chinese) === idx)
+          .slice(0, 3)
+          .map((x) => x.chinese);
+        const allOptions = [...wrongs, w.chinese].sort(() => Math.random() - 0.5);
+        return { english: w.english, answer: w.chinese, options: allOptions };
+      });
+    }
 
     function refreshPvpCategories() {
       $("pvp-nickname").value = getNickname();
@@ -1083,7 +1104,6 @@
         ...localCats.map((c) => `LOCAL::${c}`)
       ]);
 
-      // 優先預設選取「有題目的線上題庫」→ 其次本機單字（>=4字）→ 內建精選題庫
       if (!selectedPvpKey || !validKeys.has(selectedPvpKey) || getWordsByKey(selectedPvpKey).length < 4) {
         if (playableOnline.length > 0) selectedPvpKey = `ONLINE::${playableOnline[0].code}`;
         else if (words.length >= 4) selectedPvpKey = "LOCAL_ALL";
@@ -1122,10 +1142,14 @@
       if (lobbyUnsub) { lobbyUnsub(); lobbyUnsub = null; }
     }
 
-    function stopBattle() {
-      if (battleUnsub) { battleUnsub(); battleUnsub = null; }
+    function stopTimers() {
       clearInterval(timerInterval);
       clearTimeout(battle.fallbackTimer);
+    }
+
+    function stopBattle() {
+      if (battleUnsub) { battleUnsub(); battleUnsub = null; }
+      stopTimers();
     }
 
     function showPvpPanel(panel) {
@@ -1147,17 +1171,11 @@
       setNickname(name);
       $("lobby-status").textContent = "正在建立房間...";
       const code = String(Math.floor(1000 + Math.random() * 9000));
-      const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 10);
-      const questions = shuffled.map((w) => {
-        const wrongs = pool
-          .filter((x) => x.english !== w.english && x.chinese !== w.chinese)
-          .sort(() => Math.random() - 0.5)
-          .filter((x, idx, arr) => arr.findIndex((y) => y.chinese === x.chinese) === idx)
-          .slice(0, 3)
-          .map((x) => x.chinese);
-        const allOptions = [...wrongs, w.chinese].sort(() => Math.random() - 0.5);
-        return { english: w.english, answer: w.chinese, options: allOptions };
-      });
+      const wordPool = [...pool]
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 80)
+        .map((w) => ({ english: w.english, chinese: w.chinese }));
+      const questions = buildWebBattleQuestions(wordPool);
 
       try {
         await set(ref(db, `rooms/${code}`), {
@@ -1166,6 +1184,11 @@
           player2Score: 0,
           status: "waiting",
           currentQuestionIndex: 0,
+          matchNumber: 1,
+          p1Rematch: false,
+          p2Rematch: false,
+          leftResultBy: "",
+          wordPool,
           questions
         });
       } catch (_) {
@@ -1223,8 +1246,7 @@
     };
 
     function startQuestionTimer(qIndex) {
-      clearInterval(timerInterval);
-      clearTimeout(battle.fallbackTimer);
+      stopTimers();
       battle.timeLeftMs = 10000;
       battle.hasSubmittedLocal = false;
       updateTimerUI();
@@ -1279,19 +1301,23 @@
         $("res-sub").textContent = `玩家「${battle.abandonedBy}」已離開房間（本場不計入排行榜）`;
         $("res-score").textContent = "";
         $("res-sync-badge").classList.add("hidden");
+        $("res-rematch-status").classList.add("hidden");
+        $("btn-rematch").classList.add("hidden");
         showPvpPanel("result");
         return;
       }
 
       if (battle.isGameOver) {
-        stopBattle();
+        stopTimers();
         const myName = battle.isPlayer1 ? battle.p1Name : battle.p2Name;
         const enemyName = battle.isPlayer1 ? battle.p2Name : battle.p1Name;
         const myScore = battle.isPlayer1 ? battle.p1Score : battle.p2Score;
         const enemyScore = battle.isPlayer1 ? battle.p2Score : battle.p1Score;
+        const myRematch = battle.isPlayer1 ? battle.p1Rematch : battle.p2Rematch;
+        const enemyRematch = battle.isPlayer1 ? battle.p2Rematch : battle.p1Rematch;
 
-        if (!battle.recorded) {
-          battle.recorded = true;
+        if (battle.recordedMatch < battle.matchNumber) {
+          battle.recordedMatch = battle.matchNumber;
           recordOnlineBattleResult(myScore, enemyScore);
         }
 
@@ -1301,7 +1327,37 @@
         $("res-title").textContent = isWin ? "你贏了！" : (isDraw ? "平手！" : "你輸了！");
         $("res-sub").textContent = `${myName}  VS  ${enemyName}`;
         $("res-score").textContent = `${myScore} : ${enemyScore}`;
+        $("res-sync-badge").textContent = `⚔️ 第 ${battle.matchNumber} 場戰績已同步至線上排行榜`;
         $("res-sync-badge").classList.remove("hidden");
+
+        const statusEl = $("res-rematch-status");
+        const rematchBtn = $("btn-rematch");
+        rematchBtn.classList.remove("hidden");
+
+        if (battle.leftResultBy) {
+          statusEl.textContent = `👋 對手「${battle.leftResultBy}」已離開房間`;
+          statusEl.style.color = "var(--danger)";
+          statusEl.classList.remove("hidden");
+          rematchBtn.disabled = true;
+          rematchBtn.textContent = "對手已離開";
+        } else if (myRematch && !enemyRematch) {
+          statusEl.textContent = "⏳ 已送出邀請，等待對手同意...";
+          statusEl.style.color = "#ff6d00";
+          statusEl.classList.remove("hidden");
+          rematchBtn.disabled = true;
+          rematchBtn.textContent = "等待對手同意...";
+        } else if (!myRematch && enemyRematch) {
+          statusEl.textContent = "🔥 對手向你發起再戰邀請！";
+          statusEl.style.color = "#ff6d00";
+          statusEl.classList.remove("hidden");
+          rematchBtn.disabled = false;
+          rematchBtn.textContent = "✅ 接受再來一場！";
+        } else {
+          statusEl.classList.add("hidden");
+          rematchBtn.disabled = false;
+          rematchBtn.textContent = "🔄 再來一場";
+        }
+
         showPvpPanel("result");
         return;
       }
@@ -1394,17 +1450,23 @@
         p2Name: "Player 2",
         p1Score: 0,
         p2Score: 0,
+        matchNumber: 1,
         currentIndex: -1,
+        wordPool: [],
         questions: [],
         p1Choice: null,
         p2Choice: null,
         p1Gain: 0,
         p2Gain: 0,
         abandonedBy: "",
+        p1Rematch: false,
+        p2Rematch: false,
+        leftResultBy: "",
         hasSubmittedLocal: false,
         timeLeftMs: 10000,
         isGameOver: false,
-        recorded: false,
+        recordedMatch: 0,
+        rematchTriggeredForMatch: 0,
         advancedIndex: -1
       });
 
@@ -1419,8 +1481,25 @@
         battle.p1Score = Number(d.player1Score || 0);
         battle.p2Score = Number(d.player2Score || 0);
         battle.abandonedBy = d.abandonedBy || "";
+        battle.p1Rematch = Boolean(d.p1Rematch);
+        battle.p2Rematch = Boolean(d.p2Rematch);
+        battle.leftResultBy = d.leftResultBy || "";
 
-        if (battle.questions.length === 0 && d.questions) {
+        if (battle.wordPool.length === 0 && d.wordPool) {
+          battle.wordPool = (Array.isArray(d.wordPool) ? d.wordPool : Object.values(d.wordPool))
+            .filter((x) => x && x.english && x.chinese);
+        }
+
+        const incomingMatch = Number(d.matchNumber || 1);
+        if (incomingMatch > battle.matchNumber) {
+          battle.matchNumber = incomingMatch;
+          battle.currentIndex = -1;
+          battle.advancedIndex = -1;
+          battle.hasSubmittedLocal = false;
+          battle.isGameOver = false;
+          battle.questions = (Array.isArray(d.questions) ? d.questions : Object.values(d.questions || {})).filter(Boolean);
+          showPvpPanel("battle");
+        } else if (battle.questions.length === 0 && d.questions) {
           battle.questions = (Array.isArray(d.questions) ? d.questions : Object.values(d.questions)).filter(Boolean);
         }
 
@@ -1434,6 +1513,34 @@
         if (battle.questions.length > 0 && newIdx >= battle.questions.length) {
           battle.currentIndex = newIdx;
           battle.isGameOver = true;
+
+          // 雙方皆按再來一場，由房主重抽題目並重置房間
+          if (
+            battle.isPlayer1 &&
+            battle.p1Rematch &&
+            battle.p2Rematch &&
+            !battle.leftResultBy &&
+            battle.rematchTriggeredForMatch < battle.matchNumber
+          ) {
+            battle.rematchTriggeredForMatch = battle.matchNumber;
+            const sourcePool = battle.wordPool.length >= 4
+              ? battle.wordPool
+              : battle.questions.map((q) => ({ english: q.english, chinese: q.answer }));
+            const nextQuestions = buildWebBattleQuestions(sourcePool);
+            update(ref(db, `rooms/${battle.roomCode}`), {
+              player1Score: 0,
+              player2Score: 0,
+              currentQuestionIndex: 0,
+              rounds: null,
+              p1Rematch: false,
+              p2Rematch: false,
+              abandonedBy: "",
+              leftResultBy: "",
+              questions: nextQuestions,
+              matchNumber: battle.matchNumber + 1
+            });
+          }
+
           renderBattleUI();
           return;
         }
@@ -1445,8 +1552,7 @@
 
         if (battle.isPlayer1 && !battle.abandonedBy && battle.p1Choice && battle.p2Choice && battle.advancedIndex < newIdx) {
           battle.advancedIndex = newIdx;
-          clearInterval(timerInterval);
-          clearTimeout(battle.fallbackTimer);
+          stopTimers();
           setTimeout(() => {
             if (!battle.isGameOver && !battle.abandonedBy && battle.currentIndex === newIdx) {
               set(ref(db, `rooms/${battle.roomCode}/currentQuestionIndex`), newIdx + 1);
@@ -1458,6 +1564,12 @@
       });
     }
 
+    $("btn-rematch").onclick = () => {
+      if (!battle.roomCode || battle.leftResultBy) return;
+      const key = battle.isPlayer1 ? "p1Rematch" : "p2Rematch";
+      set(ref(db, `rooms/${battle.roomCode}/${key}`), true).catch(() => {});
+    };
+
     $("btn-quit-battle").onclick = () => {
       const myName = battle.isPlayer1 ? battle.p1Name : battle.p2Name;
       if (battle.roomCode) set(ref(db, `rooms/${battle.roomCode}/abandonedBy`), myName).catch(() => {});
@@ -1468,6 +1580,10 @@
     };
 
     $("btn-back-lobby").onclick = () => {
+      if (battle.isGameOver && !battle.abandonedBy && battle.roomCode) {
+        const myName = battle.isPlayer1 ? battle.p1Name : battle.p2Name;
+        set(ref(db, `rooms/${battle.roomCode}/leftResultBy`), myName).catch(() => {});
+      }
       stopBattle();
       $("lobby-waiting").classList.add("hidden");
       $("lobby-form").classList.remove("hidden");
