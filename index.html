@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="MyVocab" />
   <meta name="theme-color" content="#4f46e5" />
   <link rel="manifest" href="./manifest.json" />
-  <title>MyVocab 單字知識王</title>
+  <title>MyVocab 單字王</title>
   <style>
     :root {
       --bg: #f5f7fb;
@@ -189,7 +189,7 @@
       text-align: left;
     }
 
-    /* 知識王對戰 */
+    /* 對戰 */
     .scoreboard {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -407,11 +407,11 @@
       </div>
     </section>
 
-    <!-- 分頁 2：知識王線上對戰 -->
+    <!-- 分頁 2：線上對戰 -->
     <section id="view-pvp" class="hidden">
       <div id="pvp-lobby" class="card col">
         <div class="center">
-          <div style="font-size: 24px; font-weight: 900;">👑 知識王線上對戰</div>
+          <div style="font-size: 24px; font-weight: 900;">👑 線上對戰</div>
           <div class="muted" style="margin-top: 4px;">限時 10 秒競速作答 · 最後一題分數加倍 · Android / iPhone 互通</div>
         </div>
 
@@ -424,7 +424,7 @@
             <select id="pvp-category"></select>
             <button class="btn btn-outline btn-sm" id="btn-refresh-online-pvp" title="重新載入線上題庫">🔄</button>
           </div>
-          <button class="btn" id="btn-create-room">建立新房間（知識王 10 題）</button>
+          <button class="btn" id="btn-create-room">建立新房間</button>
 
           <hr style="width: 100%; border: none; border-top: 1px solid var(--border); margin: 6px 0;" />
 
@@ -521,7 +521,7 @@
 
   <nav class="bottom-nav">
     <button class="nav-item active" data-tab="vocab"><span class="ico">📚</span><span>單字本</span></button>
-    <button class="nav-item" data-tab="pvp"><span class="ico">👑</span><span>知識王對戰</span></button>
+    <button class="nav-item" data-tab="pvp"><span class="ico">👑</span><span>對戰</span></button>
     <button class="nav-item" data-tab="leaderboard"><span class="ico">🏆</span><span>對戰排行</span></button>
   </nav>
 
@@ -760,7 +760,7 @@
     };
 
     // ---------- 底部導覽切換 ----------
-    const titles = { vocab: "📚 MyVocab 單字本", pvp: "👑 知識王線上對戰", leaderboard: "⚔️ 線上對戰排行榜" };
+    const titles = { vocab: "📚 MyVocab 單字本", pvp: "👑 線上對戰", leaderboard: "⚔️ 線上對戰排行榜" };
     function switchTab(tab) {
       ["vocab", "pvp", "leaderboard"].forEach((t) => {
         $(`view-${t}`).classList.toggle("hidden", t !== tab);
@@ -1043,7 +1043,7 @@
       toast("已新增單字");
     };
 
-    // ---------- 分頁 2：知識王線上對戰 ----------
+    // ---------- 分頁 2：線上對戰 ----------
     let lobbyUnsub = null;
     let battleUnsub = null;
     let timerInterval = null;
