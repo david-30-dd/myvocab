@@ -103,6 +103,14 @@
       color: var(--text);
       outline: none;
     }
+    input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
     select:focus, input:focus, textarea:focus { border-color: var(--primary); }
     .btn {
       width: 100%;
@@ -133,6 +141,29 @@
       font-weight: 700;
       background: var(--surface-alt);
       color: var(--primary);
+    }
+
+    /* 公開房間大廳樣式 */
+    .toggle-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .public-room-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
     }
 
     /* 3D 翻轉單字卡 */
@@ -424,18 +455,41 @@
             <select id="pvp-category"></select>
             <button class="btn btn-outline btn-sm" id="btn-refresh-online-pvp" title="重新載入線上題庫">🔄</button>
           </div>
+
+          <label class="toggle-box">
+            <div>
+              <div id="public-toggle-title" style="font-weight: 800; font-size: 14px;">🌐 公開房間（顯示於大廳）</div>
+              <div class="muted" style="font-size: 12px;">勾選後同學免輸房號就能直接點加入</div>
+            </div>
+            <input type="checkbox" id="pvp-is-public" checked />
+          </label>
+
           <button class="btn" id="btn-create-room">建立新房間（限時 10 題）</button>
-
-          <hr style="width: 100%; border: none; border-top: 1px solid var(--border); margin: 6px 0;" />
-
-          <label class="muted">加入好友房間（輸入 4 位數房號）</label>
-          <input id="pvp-room-input" inputmode="numeric" maxlength="4" placeholder="例如：1234" />
-          <button class="btn" id="btn-join-room" style="background: #0f766e;">加入好友房間</button>
           <div id="lobby-status" class="center" style="color: var(--primary); font-weight: 700; font-size: 14px;"></div>
+
+          <hr style="width: 100%; border: none; border-top: 1px solid var(--border); margin: 4px 0;" />
+
+          <!-- 公開房間大廳（即時更新） -->
+          <div class="row between">
+            <div style="font-weight: 800; font-size: 15px;">🌐 公開房間大廳</div>
+            <span class="badge" id="public-rooms-count">0 間等待中</span>
+          </div>
+          <div id="public-rooms-list" class="col" style="gap: 8px;">
+            <div class="muted center" style="padding: 12px 0;">讀取公開房間中...</div>
+          </div>
+
+          <hr style="width: 100%; border: none; border-top: 1px solid var(--border); margin: 4px 0;" />
+
+          <label class="muted">或輸入 4 位數房號加入私人房間</label>
+          <div class="row">
+            <input id="pvp-room-input" inputmode="numeric" maxlength="4" placeholder="例如：1234" />
+            <button class="btn btn-sm" id="btn-join-room" style="background: #0f766e; padding: 12px 18px;">加入</button>
+          </div>
         </div>
 
         <div id="lobby-waiting" class="col center hidden" style="padding: 12px 0;">
-          <div class="muted">你的對戰房號（告訴同學或輸入到 Android 版）</div>
+          <span class="badge" id="waiting-visibility-badge">🌐 公開房間 · 已上架至大廳</span>
+          <div class="muted" style="margin-top: 4px;">你的對戰房號（告訴同學或等大廳玩家加入）</div>
           <div id="waiting-code" style="font-size: 52px; font-weight: 900; letter-spacing: 8px; color: var(--primary);">----</div>
           <div class="muted">⏳ 等待對手加入房間中...</div>
           <button class="btn btn-outline" id="btn-cancel-room" style="margin-top: 10px;">取消等待並關閉房間</button>
@@ -564,9 +618,8 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getDatabase, ref, get, set, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+    import { getDatabase, ref, get, set, update, remove, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
-    // 已直接填入你的 Firebase 專案設定
     const firebaseConfig = {
       apiKey: "AIzaSyCR7Jdyc0AaE3RvVovljFJzQBvv75h7TgQ",
       authDomain: "my-vocab-a037d.firebaseapp.com",
@@ -581,7 +634,6 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
-    // 內建精選高中常用單字（確保隨時有題可打，不卡 0 字）
     const BUILTIN_PACK = {
       key: "BUILTIN::starter",
       name: "✨ 內建精選高中必背單字",
@@ -750,6 +802,18 @@
       return [];
     }
 
+    function getTopicLabelByKey(key) {
+      if (key.startsWith("ONLINE::")) {
+        const code = key.slice(8);
+        const found = onlineFolders.find((f) => f.code === code);
+        return found ? found.name : `雲端題庫 #${code}`;
+      }
+      if (key === BUILTIN_PACK.key) return "精選高中必背單字";
+      if (key === "LOCAL_ALL") return "全部本機單字";
+      if (key.startsWith("LOCAL::")) return key.slice(7);
+      return "線上題庫";
+    }
+
     // 深淺模式
     if (localStorage.getItem("myvocab_dark") === "1") {
       document.body.classList.add("dark");
@@ -771,9 +835,21 @@
         btn.classList.toggle("active", btn.dataset.tab === tab);
       });
       $("header-title").textContent = titles[tab];
-      if (tab === "vocab") renderVocab();
-      if (tab === "pvp") refreshPvpCategories();
-      if (tab === "leaderboard") loadLeaderboard();
+
+      if (tab === "vocab") {
+        stopPublicRoomsListener();
+        renderVocab();
+      }
+      if (tab === "pvp") {
+        refreshPvpCategories();
+        cleanupExpiredRooms();
+        const inLobbyForm = !$("pvp-lobby").classList.contains("hidden") && !$("lobby-form").classList.contains("hidden");
+        if (inLobbyForm) startPublicRoomsListener();
+      }
+      if (tab === "leaderboard") {
+        stopPublicRoomsListener();
+        loadLeaderboard();
+      }
     }
     document.querySelectorAll(".nav-item").forEach((btn) => {
       btn.onclick = () => switchTab(btn.dataset.tab);
@@ -899,7 +975,6 @@
       speak(getWordsByKey(selectedVocabKey)[cardIdx]?.english);
     };
 
-    // 一鍵將線上 / 內建題庫存到本機
     $("btn-save-online").onclick = () => {
       const list = getWordsByKey(selectedVocabKey);
       if (!list.length) return;
@@ -935,7 +1010,6 @@
       toast(added > 0 ? `已儲存 ${added} 個單字到本機！` : "這份題庫已經存在你的本機囉！");
     };
 
-    // 用 5 位數代碼匯入
     $("btn-open-import").onclick = () => {
       $("import-code-input").value = "";
       $("import-status").textContent = "";
@@ -983,7 +1057,6 @@
       }
     };
 
-    // 上傳本機分類到線上題庫
     $("btn-share-cat").onclick = async () => {
       const list = getWordsByKey(selectedVocabKey);
       if (!list.length) return toast("目前分類沒有單字可以上傳");
@@ -1009,7 +1082,6 @@
       }
     };
 
-    // 手動新增單字
     $("btn-open-add").onclick = () => {
       $("add-cat").value = selectedVocabKey.startsWith("LOCAL::") ? selectedVocabKey.slice(7) : "一般單字";
       $("add-en").value = "";
@@ -1044,8 +1116,9 @@
       toast("已新增單字");
     };
 
-    // ---------- 分頁 2：線上對戰 ----------
+    // ---------- 分頁 2：線上對戰與公開房間大廳 ----------
     let lobbyUnsub = null;
+    let publicRoomsUnsub = null;
     let battleUnsub = null;
     let timerInterval = null;
     let waitingCode = "";
@@ -1076,6 +1149,12 @@
       rematchTriggeredForMatch: 0,
       advancedIndex: -1,
       fallbackTimer: null
+    };
+
+    $("pvp-is-public").onchange = (e) => {
+      $("public-toggle-title").textContent = e.target.checked
+        ? "🌐 公開房間（顯示於大廳）"
+        : "🔒 私人房間（僅憑房號加入）";
     };
 
     function buildWebBattleQuestions(pool) {
@@ -1138,6 +1217,82 @@
 
     $("pvp-category").onchange = (e) => { selectedPvpKey = e.target.value; };
 
+    async function cleanupExpiredRooms() {
+      const expireMs = 24 * 60 * 60 * 1000;
+      const now = Date.now();
+      try {
+        const snap = await get(ref(db, "rooms"));
+        if (!snap.exists()) return;
+        const rooms = snap.val() || {};
+        Object.entries(rooms).forEach(([code, room]) => {
+          const createdAt = Number(room?.createdAt || 0);
+          if (!createdAt || (now - createdAt) > expireMs) {
+            remove(ref(db, `rooms/${code}`)).catch(() => {});
+          }
+        });
+      } catch (_) {}
+    }
+
+    function stopPublicRoomsListener() {
+      if (publicRoomsUnsub) { publicRoomsUnsub(); publicRoomsUnsub = null; }
+    }
+
+    function startPublicRoomsListener() {
+      stopPublicRoomsListener();
+      publicRoomsUnsub = onValue(ref(db, "rooms"), (snap) => {
+        const now = Date.now();
+        const visibleWindowMs = 30 * 60 * 1000; // 只顯示 30 分鐘內的等待中公開房
+        const list = [];
+        if (snap.exists()) {
+          const rooms = snap.val() || {};
+          Object.entries(rooms).forEach(([code, r]) => {
+            const createdAt = Number(r?.createdAt || 0);
+            if (
+              r &&
+              r.status === "waiting" &&
+              r.isPublic === true &&
+              r.player1 &&
+              createdAt > 0 &&
+              (now - createdAt) <= visibleWindowMs
+            ) {
+              list.push({
+                code,
+                hostName: String(r.player1),
+                topicName: String(r.topicName || "線上題庫"),
+                createdAt
+              });
+            }
+          });
+        }
+        list.sort((a, b) => b.createdAt - a.createdAt);
+        $("public-rooms-count").textContent = `${list.length} 間等待中`;
+
+        const container = $("public-rooms-list");
+        if (list.length === 0) {
+          container.innerHTML = `<div class="muted center" style="padding: 12px 0;">目前沒有等待中的公開房間，快開一間當房主吧！</div>`;
+          return;
+        }
+        container.innerHTML = list.map((room) => `
+          <div class="public-room-item">
+            <div style="flex: 1; min-width: 0;">
+              <div style="font-weight: 800; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                房主：${esc(room.hostName)}
+              </div>
+              <div class="muted" style="font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                📚 ${esc(room.topicName)} · #${esc(room.code)}
+              </div>
+            </div>
+            <button class="btn btn-sm" data-join-code="${esc(room.code)}" style="background: #0f766e;">加入</button>
+          </div>
+        `).join("");
+      });
+    }
+
+    $("public-rooms-list").onclick = (e) => {
+      const btn = e.target.closest("[data-join-code]");
+      if (btn) joinRoomByCode(btn.dataset.joinCode);
+    };
+
     function stopLobbyListener() {
       if (lobbyUnsub) { lobbyUnsub(); lobbyUnsub = null; }
     }
@@ -1158,6 +1313,35 @@
       $("pvp-result").classList.toggle("hidden", panel !== "result");
     }
 
+    async function joinRoomByCode(rawCode) {
+      const name = $("pvp-nickname").value.trim();
+      const code = String(rawCode || "").trim();
+      if (!name) {
+        $("lobby-status").textContent = "請先在上方輸入你的對戰暱稱喔！";
+        $("pvp-nickname").focus();
+        return;
+      }
+      if (code.length !== 4) {
+        $("lobby-status").textContent = "請輸入完整的 4 位數房號！";
+        return;
+      }
+      setNickname(name);
+      $("lobby-status").textContent = `連線加入房間 ${code} 中...`;
+      try {
+        const snap = await get(ref(db, `rooms/${code}`));
+        if (snap.exists() && snap.val().status === "waiting") {
+          stopPublicRoomsListener();
+          await update(ref(db, `rooms/${code}`), { player2: name, status: "playing" });
+          $("lobby-status").textContent = "";
+          startBattle(code, false);
+        } else {
+          $("lobby-status").textContent = "房間已被搶先加入、已關閉，或房號不存在！";
+        }
+      } catch (_) {
+        $("lobby-status").textContent = "連線失敗，請檢查網路或 Firebase 規則";
+      }
+    }
+
     $("btn-create-room").onclick = async () => {
       const name = $("pvp-nickname").value.trim();
       if (!name) return ($("lobby-status").textContent = "請先輸入你的對戰暱稱喔！");
@@ -1168,6 +1352,8 @@
         return;
       }
 
+      const isPublic = $("pvp-is-public").checked;
+      const topicName = getTopicLabelByKey(catVal);
       setNickname(name);
       $("lobby-status").textContent = "正在建立房間...";
       const code = String(Math.floor(1000 + Math.random() * 9000));
@@ -1183,6 +1369,9 @@
           player1Score: 0,
           player2Score: 0,
           status: "waiting",
+          isPublic,
+          topicName,
+          createdAt: serverTimestamp(),
           currentQuestionIndex: 0,
           matchNumber: 1,
           p1Rematch: false,
@@ -1196,9 +1385,13 @@
         return;
       }
 
+      stopPublicRoomsListener();
       $("lobby-status").textContent = "";
       waitingCode = code;
       $("waiting-code").textContent = code;
+      $("waiting-visibility-badge").textContent = isPublic
+        ? "🌐 公開房間 · 已上架至大廳"
+        : "🔒 私人房間 · 僅憑房號加入";
       $("lobby-form").classList.add("hidden");
       $("lobby-waiting").classList.remove("hidden");
 
@@ -1220,30 +1413,10 @@
       $("lobby-waiting").classList.add("hidden");
       $("lobby-form").classList.remove("hidden");
       $("lobby-status").textContent = "已取消房間";
+      startPublicRoomsListener();
     };
 
-    $("btn-join-room").onclick = async () => {
-      const name = $("pvp-nickname").value.trim();
-      const code = $("pvp-room-input").value.trim();
-      if (!name || code.length !== 4) {
-        $("lobby-status").textContent = "請輸入暱稱與完整的 4 位數房號！";
-        return;
-      }
-      setNickname(name);
-      $("lobby-status").textContent = "連線加入房間中...";
-      try {
-        const snap = await get(ref(db, `rooms/${code}`));
-        if (snap.exists() && snap.val().status === "waiting") {
-          await update(ref(db, `rooms/${code}`), { player2: name, status: "playing" });
-          $("lobby-status").textContent = "";
-          startBattle(code, false);
-        } else {
-          $("lobby-status").textContent = "找不到房間，或該房間對戰已開始！";
-        }
-      } catch (_) {
-        $("lobby-status").textContent = "連線失敗，請檢查網路或 Firebase 規則";
-      }
-    };
+    $("btn-join-room").onclick = () => joinRoomByCode($("pvp-room-input").value);
 
     function startQuestionTimer(qIndex) {
       stopTimers();
@@ -1443,6 +1616,7 @@
 
     function startBattle(code, isP1) {
       stopBattle();
+      stopPublicRoomsListener();
       Object.assign(battle, {
         roomCode: code,
         isPlayer1: isP1,
@@ -1514,7 +1688,6 @@
           battle.currentIndex = newIdx;
           battle.isGameOver = true;
 
-          // 雙方皆按再來一場，由房主重抽題目並重置房間
           if (
             battle.isPlayer1 &&
             battle.p1Rematch &&
@@ -1536,6 +1709,7 @@
               p2Rematch: false,
               abandonedBy: "",
               leftResultBy: "",
+              createdAt: serverTimestamp(),
               questions: nextQuestions,
               matchNumber: battle.matchNumber + 1
             });
@@ -1577,6 +1751,7 @@
       $("lobby-waiting").classList.add("hidden");
       $("lobby-form").classList.remove("hidden");
       showPvpPanel("lobby");
+      startPublicRoomsListener();
     };
 
     $("btn-back-lobby").onclick = () => {
@@ -1589,6 +1764,7 @@
       $("lobby-form").classList.remove("hidden");
       $("pvp-room-input").value = "";
       showPvpPanel("lobby");
+      startPublicRoomsListener();
     };
 
     // ---------- 分頁 3：線上對戰排行榜 ----------
@@ -1695,7 +1871,6 @@
       }
     };
 
-    // 啟動時先顯示畫面，同步從 Firebase 拉取所有線上題庫
     renderVocab();
     refreshPvpCategories();
     loadOnlineFolders(false);
