@@ -166,6 +166,68 @@
       border: 1px solid var(--border);
     }
 
+    /* 即時表情按鈕列與飄浮氣泡 */
+    .emote-bar {
+      display: flex;
+      justify-content: space-evenly;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 8px;
+    }
+    .emote-btn {
+      border: none;
+      background: var(--bg);
+      font-size: 22px;
+      padding: 7px 11px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    .emote-btn:active { transform: scale(1.22); }
+    #emote-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 85;
+      overflow: hidden;
+    }
+    .emote-bubble {
+      position: absolute;
+      bottom: 28%;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 14px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+      animation: emoteFloat 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .emote-bubble.mine {
+      left: 20px;
+      background: var(--surface-alt);
+      color: var(--primary);
+      border: 1.5px solid var(--primary);
+    }
+    .emote-bubble.enemy {
+      right: 20px;
+      background: #fff3e0;
+      color: #e65100;
+      border: 1.5px solid #fb8c00;
+    }
+    .emote-bubble .em-ico { font-size: 28px; line-height: 1; }
+    @keyframes emoteFloat {
+      0% { opacity: 0; transform: translateY(24px) scale(0.65); }
+      15% { opacity: 1; transform: translateY(0) scale(1.08); }
+      30% { transform: translateY(-18px) scale(1); }
+      75% { opacity: 1; transform: translateY(-88px) scale(1); }
+      100% { opacity: 0; transform: translateY(-135px) scale(0.92); }
+    }
+
     /* 3D 翻轉單字卡 */
     .flip-wrap { perspective: 1000px; margin: 16px 0; }
     .flip-card {
@@ -379,7 +441,8 @@
 <body>
   <header>
     <h1 id="header-title">📚 MyVocab 單字本</h1>
-    <div class="row">
+    <div class="row" style="gap: 4px;">
+      <button class="icon-btn" id="btn-sound" title="對戰音效開關">🔊</button>
       <button class="icon-btn" id="btn-theme" title="深淺模式">🌙</button>
     </div>
   </header>
@@ -526,25 +589,45 @@
           </div>
         </div>
 
-        <div class="card center col" style="padding: 24px 16px;">
+        <div class="card center col" style="padding: 22px 16px;">
           <div id="b-double-badge" class="badge hidden" style="background: rgba(255,109,0,0.16); color: #e65100;">🔥 壓軸最後一題 · 分數雙倍 (×2)！</div>
-          <div id="b-word" style="font-size: 38px; font-weight: 900; word-break: break-word;"></div>
+          <div id="b-word" style="font-size: 36px; font-weight: 900; word-break: break-word;"></div>
           <div id="b-hint" class="muted" style="font-weight: 600;">越快答對分數越高！</div>
         </div>
 
         <div id="b-options"></div>
+
+        <!-- 考場即時表情列 -->
+        <div class="emote-bar" id="battle-emote-bar">
+          <button class="emote-btn" data-emote="🔥">🔥</button>
+          <button class="emote-btn" data-emote="😱">😱</button>
+          <button class="emote-btn" data-emote="👏">👏</button>
+          <button class="emote-btn" data-emote="😂">😂</button>
+          <button class="emote-btn" data-emote="💪">💪</button>
+        </div>
+
         <button class="btn btn-outline" id="btn-quit-battle">投降離開</button>
       </div>
 
       <!-- 結算 / 中止畫面 -->
-      <div id="pvp-result" class="card center col hidden" style="padding: 32px 20px;">
-        <div id="res-emoji" style="font-size: 80px;">🏆</div>
+      <div id="pvp-result" class="card center col hidden" style="padding: 30px 20px;">
+        <div id="res-emoji" style="font-size: 76px;">🏆</div>
         <div id="res-title" style="font-size: 28px; font-weight: 900;">你贏了！</div>
         <div id="res-sub" class="muted"></div>
         <div id="res-score" style="font-size: clamp(28px, 9vw, 44px); font-weight: 900; color: var(--primary); margin: 6px 0; white-space: nowrap;">0 : 0</div>
         <div id="res-sync-badge" class="badge">⚔️ 戰績已自動同步至線上對戰排行榜</div>
+
+        <!-- 結算即時表情列 -->
+        <div class="emote-bar" id="result-emote-bar" style="margin-top: 8px;">
+          <button class="emote-btn" data-emote="🔥">🔥</button>
+          <button class="emote-btn" data-emote="😱">😱</button>
+          <button class="emote-btn" data-emote="👏">👏</button>
+          <button class="emote-btn" data-emote="😂">😂</button>
+          <button class="emote-btn" data-emote="💪">💪</button>
+        </div>
+
         <div id="res-rematch-status" class="hidden" style="font-size: 14px; font-weight: 800; color: #ff6d00; margin-top: 8px;"></div>
-        <button class="btn" id="btn-rematch" style="margin-top: 12px;">🔄 再來一場</button>
+        <button class="btn" id="btn-rematch" style="margin-top: 8px;">🔄 再來一場</button>
         <button class="btn btn-outline" id="btn-back-lobby">返回大廳</button>
       </div>
     </section>
@@ -614,6 +697,7 @@
     </div>
   </div>
 
+  <div id="emote-layer"></div>
   <div id="toast"></div>
 
   <script type="module">
@@ -670,6 +754,101 @@
       el.classList.add("show");
       clearTimeout(toast._t);
       toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    // ---------- 免音檔 Web Audio API 合成音效＋震動 ----------
+    const sfx = {
+      ctx: null,
+      enabled: localStorage.getItem("myvocab_sound") !== "0",
+      unlock() {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!this.ctx) this.ctx = new AC();
+          if (this.ctx.state === "suspended") this.ctx.resume();
+        } catch (_) {}
+      },
+      tone(freq, startOffset, duration, type = "sine", vol = 0.14) {
+        if (!this.enabled) return;
+        this.unlock();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime + startOffset;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (_) {}
+      },
+      vibrate(pattern) {
+        try { navigator.vibrate?.(pattern); } catch (_) {}
+      },
+      correct() {
+        this.tone(587.33, 0, 0.1, "triangle", 0.16);
+        this.tone(880, 0.07, 0.16, "triangle", 0.16);
+        this.vibrate(25);
+      },
+      wrong() {
+        this.tone(220, 0, 0.14, "sawtooth", 0.11);
+        this.tone(165, 0.1, 0.18, "sawtooth", 0.11);
+        this.vibrate([45, 35, 60]);
+      },
+      tick() {
+        this.tone(920, 0, 0.055, "square", 0.06);
+        this.vibrate(15);
+      },
+      doubleAlert() {
+        this.tone(523.25, 0, 0.09, "triangle", 0.15);
+        this.tone(659.25, 0.09, 0.09, "triangle", 0.15);
+        this.tone(1046.5, 0.18, 0.22, "triangle", 0.17);
+        this.vibrate([30, 40, 50]);
+      },
+      result(isWin) {
+        if (isWin) {
+          this.tone(523.25, 0, 0.1, "triangle", 0.15);
+          this.tone(659.25, 0.09, 0.1, "triangle", 0.15);
+          this.tone(783.99, 0.18, 0.12, "triangle", 0.15);
+          this.tone(1046.5, 0.28, 0.28, "triangle", 0.17);
+        } else {
+          this.tone(330, 0, 0.15, "sine", 0.13);
+          this.tone(262, 0.15, 0.24, "sine", 0.13);
+        }
+      },
+      emote() {
+        this.tone(480, 0, 0.06, "sine", 0.1);
+        this.tone(740, 0.045, 0.08, "sine", 0.1);
+        this.vibrate(12);
+      }
+    };
+
+    // 首次觸碰頁面時解鎖 iOS Safari 音訊
+    document.addEventListener("pointerdown", () => sfx.unlock(), { once: true });
+
+    $("btn-sound").textContent = sfx.enabled ? "🔊" : "🔇";
+    $("btn-sound").onclick = () => {
+      sfx.enabled = !sfx.enabled;
+      localStorage.setItem("myvocab_sound", sfx.enabled ? "1" : "0");
+      $("btn-sound").textContent = sfx.enabled ? "🔊" : "🔇";
+      if (sfx.enabled) sfx.emote();
+      toast(sfx.enabled ? "對戰音效已開啟" : "對戰音效已靜音");
+    };
+
+    function spawnEmoteBubble(emoji, sender, isMine) {
+      const layer = $("emote-layer");
+      const el = document.createElement("div");
+      el.className = `emote-bubble ${isMine ? "mine" : "enemy"}`;
+      const jitter = Math.floor(Math.random() * 24) - 12;
+      el.style.marginBottom = `${jitter}px`;
+      el.innerHTML = `<span class="em-ico">${esc(emoji)}</span><span>${esc(isMine ? "我" : (sender || "對手"))}</span>`;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1900);
     }
 
     function speak(text) {
@@ -1122,6 +1301,7 @@
     let battleUnsub = null;
     let timerInterval = null;
     let waitingCode = "";
+    let lastSentEmoteAt = 0;
 
     const battle = {
       roomCode: "",
@@ -1144,12 +1324,37 @@
       leftResultBy: "",
       hasSubmittedLocal: false,
       timeLeftMs: 10000,
+      lastTickSec: 4,
       isGameOver: false,
       recordedMatch: 0,
       rematchTriggeredForMatch: 0,
       advancedIndex: -1,
+      emoteInitialized: false,
+      lastEmoteTs: 0,
       fallbackTimer: null
     };
+
+    function sendEmote(emoji) {
+      if (!battle.roomCode || !emoji) return;
+      const now = Date.now();
+      if (now - lastSentEmoteAt < 450) return;
+      lastSentEmoteAt = now;
+      sfx.unlock();
+      const myName = battle.isPlayer1 ? battle.p1Name : battle.p2Name;
+      set(ref(db, `rooms/${battle.roomCode}/emote`), {
+        emoji,
+        sender: myName,
+        isP1: battle.isPlayer1,
+        ts: now
+      }).catch(() => {});
+    }
+
+    ["battle-emote-bar", "result-emote-bar"].forEach((barId) => {
+      $(barId).onclick = (e) => {
+        const btn = e.target.closest("[data-emote]");
+        if (btn) sendEmote(btn.dataset.emote);
+      };
+    });
 
     $("pvp-is-public").onchange = (e) => {
       $("public-toggle-title").textContent = e.target.checked
@@ -1241,7 +1446,7 @@
       stopPublicRoomsListener();
       publicRoomsUnsub = onValue(ref(db, "rooms"), (snap) => {
         const now = Date.now();
-        const visibleWindowMs = 30 * 60 * 1000; // 只顯示 30 分鐘內的等待中公開房
+        const visibleWindowMs = 30 * 60 * 1000;
         const list = [];
         if (snap.exists()) {
           const rooms = snap.val() || {};
@@ -1314,6 +1519,7 @@
     }
 
     async function joinRoomByCode(rawCode) {
+      sfx.unlock();
       const name = $("pvp-nickname").value.trim();
       const code = String(rawCode || "").trim();
       if (!name) {
@@ -1343,6 +1549,7 @@
     }
 
     $("btn-create-room").onclick = async () => {
+      sfx.unlock();
       const name = $("pvp-nickname").value.trim();
       if (!name) return ($("lobby-status").textContent = "請先輸入你的對戰暱稱喔！");
       const catVal = $("pvp-category").value;
@@ -1421,8 +1628,14 @@
     function startQuestionTimer(qIndex) {
       stopTimers();
       battle.timeLeftMs = 10000;
+      battle.lastTickSec = 4;
       battle.hasSubmittedLocal = false;
       updateTimerUI();
+
+      // 壓軸最後一題播放提示音
+      if (battle.questions.length > 0 && qIndex === battle.questions.length - 1) {
+        sfx.doubleAlert();
+      }
 
       timerInterval = setInterval(() => {
         if (battle.isGameOver || battle.abandonedBy || (battle.p1Choice && battle.p2Choice)) {
@@ -1432,11 +1645,18 @@
         battle.timeLeftMs = Math.max(0, battle.timeLeftMs - 100);
         updateTimerUI();
 
+        const sec = Math.ceil(battle.timeLeftMs / 1000);
+        const myChoice = battle.isPlayer1 ? battle.p1Choice : battle.p2Choice;
+        if (sec >= 1 && sec <= 3 && sec < battle.lastTickSec && !battle.hasSubmittedLocal && !myChoice) {
+          battle.lastTickSec = sec;
+          sfx.tick();
+        }
+
         if (battle.timeLeftMs === 0) {
           clearInterval(timerInterval);
-          const myChoice = battle.isPlayer1 ? battle.p1Choice : battle.p2Choice;
           if (!battle.hasSubmittedLocal && !myChoice) {
             battle.hasSubmittedLocal = true;
+            sfx.wrong();
             const cKey = battle.isPlayer1 ? "p1Choice" : "p2Choice";
             const gKey = battle.isPlayer1 ? "p1Gain" : "p2Gain";
             update(ref(db, `rooms/${battle.roomCode}/rounds/${qIndex}`), {
@@ -1474,6 +1694,7 @@
         $("res-sub").textContent = `玩家「${battle.abandonedBy}」已離開房間（本場不計入排行榜）`;
         $("res-score").textContent = "";
         $("res-sync-badge").classList.add("hidden");
+        $("result-emote-bar").classList.add("hidden");
         $("res-rematch-status").classList.add("hidden");
         $("btn-rematch").classList.add("hidden");
         showPvpPanel("result");
@@ -1491,6 +1712,7 @@
 
         if (battle.recordedMatch < battle.matchNumber) {
           battle.recordedMatch = battle.matchNumber;
+          sfx.result(myScore >= enemyScore);
           recordOnlineBattleResult(myScore, enemyScore);
         }
 
@@ -1502,6 +1724,7 @@
         $("res-score").textContent = `${myScore} : ${enemyScore}`;
         $("res-sync-badge").textContent = `⚔️ 第 ${battle.matchNumber} 場戰績已同步至線上排行榜`;
         $("res-sync-badge").classList.remove("hidden");
+        $("result-emote-bar").classList.toggle("hidden", Boolean(battle.leftResultBy));
 
         const statusEl = $("res-rematch-status");
         const rematchBtn = $("btn-rematch");
@@ -1595,9 +1818,12 @@
         btn.onclick = () => {
           if (myLocked) return;
           battle.hasSubmittedLocal = true;
+          const correctNow = (optStr === q.answer);
+          if (correctNow) sfx.correct(); else sfx.wrong();
+
           const mult = isLast ? 2 : 1;
           const speedBonus = Math.max(0, Math.min(100, Math.floor(battle.timeLeftMs / 100)));
-          const earned = (optStr === q.answer) ? (100 + speedBonus) * mult : 0;
+          const earned = correctNow ? (100 + speedBonus) * mult : 0;
 
           const scoreKey = battle.isPlayer1 ? "player1Score" : "player2Score";
           const cKey = battle.isPlayer1 ? "p1Choice" : "p2Choice";
@@ -1638,10 +1864,13 @@
         leftResultBy: "",
         hasSubmittedLocal: false,
         timeLeftMs: 10000,
+        lastTickSec: 4,
         isGameOver: false,
         recordedMatch: 0,
         rematchTriggeredForMatch: 0,
-        advancedIndex: -1
+        advancedIndex: -1,
+        emoteInitialized: false,
+        lastEmoteTs: 0
       });
 
       showPvpPanel("battle");
@@ -1658,6 +1887,19 @@
         battle.p1Rematch = Boolean(d.p1Rematch);
         battle.p2Rematch = Boolean(d.p2Rematch);
         battle.leftResultBy = d.leftResultBy || "";
+
+        // 監聽並觸發即時表情氣泡
+        const em = d.emote || null;
+        const emTs = Number(em?.ts || 0);
+        if (!battle.emoteInitialized) {
+          battle.emoteInitialized = true;
+          battle.lastEmoteTs = emTs;
+        } else if (emTs > 0 && emTs !== battle.lastEmoteTs && em?.emoji) {
+          battle.lastEmoteTs = emTs;
+          const isMine = Boolean(em.isP1) === battle.isPlayer1;
+          spawnEmoteBubble(String(em.emoji), String(em.sender || ""), isMine);
+          sfx.emote();
+        }
 
         if (battle.wordPool.length === 0 && d.wordPool) {
           battle.wordPool = (Array.isArray(d.wordPool) ? d.wordPool : Object.values(d.wordPool))
