@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="MyVocab" />
   <meta name="theme-color" content="#4f46e5" />
   <link rel="manifest" href="./manifest.json" />
-  <title>MyVocab 單字</title>
+  <title>MyVocab 單字知識王</title>
   <style>
     :root {
       --bg: #f5f7fb;
@@ -123,8 +123,7 @@
       color: var(--text);
       border: 1.5px solid var(--border);
     }
-    .btn-sm { padding: 9px 12px; font-size: 14px; border-radius: 10px; width: auto; }
-    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 9px 12px; font-size: 14px; border-radius: 10px; width: auto; white-space: nowrap; }
     .muted { color: var(--muted); font-size: 13px; }
     .badge {
       display: inline-block;
@@ -190,7 +189,7 @@
       text-align: left;
     }
 
-    /* 線上對戰 */
+    /* 知識王對戰 */
     .scoreboard {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -344,15 +343,6 @@
       transition: opacity 0.2s ease;
     }
     #toast.show { opacity: 1; }
-    .warn-banner {
-      background: #fef3c7;
-      color: #92400e;
-      padding: 12px 14px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 14px;
-    }
   </style>
 </head>
 <body>
@@ -364,20 +354,18 @@
   </header>
 
   <main>
-    <div id="config-warning" class="warn-banner hidden">
-      ⚠️ 尚未填入 Firebase 設定！請打開 <code>index.html</code> 將 <code>firebaseConfig</code> 換成你專案的設定，才能使用雲端題庫與線上對戰。
-    </div>
-
     <!-- 分頁 1：單字本 -->
     <section id="view-vocab">
       <div class="row" style="margin-bottom: 10px;">
         <select id="category-select"></select>
-        <button class="btn btn-sm" id="btn-open-import" style="white-space: nowrap;">☁️ 載入代碼</button>
+        <button class="btn btn-outline btn-sm" id="btn-refresh-online-vocab" title="重新載入線上題庫">🔄</button>
+        <button class="btn btn-sm" id="btn-open-import">☁️ 代碼</button>
       </div>
       <div class="row between" style="margin-bottom: 6px;">
         <span class="muted" id="card-progress">0 / 0 張</span>
         <div class="row" style="gap: 6px;">
-          <button class="btn btn-outline btn-sm" id="btn-share-cat">📤 分享</button>
+          <button class="btn btn-outline btn-sm hidden" id="btn-save-online">📥 存到本機</button>
+          <button class="btn btn-outline btn-sm" id="btn-share-cat">📤 上傳線上</button>
           <button class="btn btn-outline btn-sm" id="btn-open-add">＋ 新增</button>
         </div>
       </div>
@@ -385,7 +373,7 @@
       <div id="vocab-empty" class="card center col hidden" style="padding: 36px 20px; margin-top: 16px;">
         <div style="font-size: 56px;">🌱</div>
         <div style="font-size: 18px; font-weight: 800;">這裡還沒有單字</div>
-        <div class="muted">點擊上方「☁️ 載入代碼」輸入同學的 5 位數題庫代碼，或點「＋ 新增」自己建立單字！</div>
+        <div class="muted">可以從上方下拉選單直接選「☁️ 線上題庫」開始背單字，或點「＋ 新增」建立自己的單字！</div>
       </div>
 
       <div id="vocab-card-area" class="hidden">
@@ -394,6 +382,7 @@
             <div class="flip-face flip-front">
               <div class="card-top-bar">
                 <button class="icon-btn" id="btn-star">☆</button>
+                <span class="badge hidden" id="fc-online-badge">☁️ 線上題庫</span>
                 <button class="icon-btn" id="btn-delete-word" style="font-size: 17px;">🗑️</button>
               </div>
               <div class="word-en" id="fc-english"></div>
@@ -418,12 +407,11 @@
       </div>
     </section>
 
-    <!-- 分頁 2：線上對戰 -->
+    <!-- 分頁 2：知識王線上對戰 -->
     <section id="view-pvp" class="hidden">
-      <!-- 大廳 -->
       <div id="pvp-lobby" class="card col">
         <div class="center">
-          <div style="font-size: 24px; font-weight: 900;">線上對戰</div>
+          <div style="font-size: 24px; font-weight: 900;">👑 知識王線上對戰</div>
           <div class="muted" style="margin-top: 4px;">限時 10 秒競速作答 · 最後一題分數加倍 · Android / iPhone 互通</div>
         </div>
 
@@ -431,9 +419,12 @@
           <label class="muted">你的對戰暱稱（同步至排行榜）</label>
           <input id="pvp-nickname" placeholder="例如：座號＋姓名" maxlength="20" />
 
-          <label class="muted">開房題庫（建立新房間時使用）</label>
-          <select id="pvp-category"></select>
-          <button class="btn" id="btn-create-room">建立新房間</button>
+          <label class="muted">開房題庫（自動載入線上題庫與本機單字）</label>
+          <div class="row">
+            <select id="pvp-category"></select>
+            <button class="btn btn-outline btn-sm" id="btn-refresh-online-pvp" title="重新載入線上題庫">🔄</button>
+          </div>
+          <button class="btn" id="btn-create-room">建立新房間（知識王 10 題）</button>
 
           <hr style="width: 100%; border: none; border-top: 1px solid var(--border); margin: 6px 0;" />
 
@@ -530,15 +521,15 @@
 
   <nav class="bottom-nav">
     <button class="nav-item active" data-tab="vocab"><span class="ico">📚</span><span>單字本</span></button>
-    <button class="nav-item" data-tab="pvp"><span class="ico">👑</span><span>對戰</span></button>
+    <button class="nav-item" data-tab="pvp"><span class="ico">👑</span><span>知識王對戰</span></button>
     <button class="nav-item" data-tab="leaderboard"><span class="ico">🏆</span><span>對戰排行</span></button>
   </nav>
 
   <!-- 匯入 5 位數雲端題庫彈窗 -->
   <div id="modal-import" class="modal-bg hidden">
     <div class="modal-box col">
-      <h3 style="margin: 0;">☁️ 下載雲端題庫</h3>
-      <div class="muted">輸入同學在 Android 或網頁版分享的 5 位數代碼：</div>
+      <h3 style="margin: 0;">☁️ 用代碼下載題庫</h3>
+      <div class="muted">輸入同學分享的 5 位數代碼，將單字存到你的本機單字本：</div>
       <input id="import-code-input" inputmode="numeric" maxlength="5" placeholder="例如：58291" />
       <div id="import-status" class="muted" style="color: var(--primary); font-weight: 700;"></div>
       <div class="row">
@@ -573,10 +564,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import { getDatabase, ref, get, set, update, remove, onValue } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
-    // =========================================================
-    // 👉 請把你在 Firebase Console 複製的 firebaseConfig 貼在這裡
-    //    （務必確認裡面有 databaseURL 那一行）
-    // =========================================================
+    // 已直接填入你的 Firebase 專案設定
     const firebaseConfig = {
       apiKey: "AIzaSyCR7Jdyc0AaE3RvVovljFJzQBvv75h7TgQ",
       authDomain: "my-vocab-a037d.firebaseapp.com",
@@ -588,16 +576,37 @@
       measurementId: "G-29M3BP447X"
     };
 
-    const isConfigured = !firebaseConfig.databaseURL.includes("你的專案");
-    let db = null;
-    if (isConfigured) {
-      const app = initializeApp(firebaseConfig);
-      db = getDatabase(app);
-    } else {
-      document.getElementById("config-warning").classList.remove("hidden");
-    }
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
 
-    // ---------- 工具與本機資料 ----------
+    // 內建精選高中常用單字（確保隨時有題可打，不卡 0 字）
+    const BUILTIN_PACK = {
+      key: "BUILTIN::starter",
+      name: "✨ 內建精選高中必背單字",
+      words: [
+        { english: "accomplish", chinese: "完成；達成", partOfSpeech: "v.", phonetic: "/əˈkɑːmplɪʃ/", example: "She worked hard to accomplish her goal." },
+        { english: "accurate", chinese: "精確的；準確的", partOfSpeech: "adj.", phonetic: "/ˈækjərət/", example: "Please make sure the information is accurate." },
+        { english: "adapt", chinese: "適應；改編", partOfSpeech: "v.", phonetic: "/əˈdæpt/", example: "It took him a while to adapt to the new school." },
+        { english: "appreciate", chinese: "感激；欣賞", partOfSpeech: "v.", phonetic: "/əˈpriːʃieɪt/", example: "I really appreciate your help with the project." },
+        { english: "available", chinese: "可獲得的；有空的", partOfSpeech: "adj.", phonetic: "/əˈveɪləbl/", example: "Tickets are still available online." },
+        { english: "benefit", chinese: "益處；使受益", partOfSpeech: "n. / v.", phonetic: "/ˈbenɪfɪt/", example: "Regular exercise brings many health benefits." },
+        { english: "challenge", chinese: "挑戰", partOfSpeech: "n. / v.", phonetic: "/ˈtʃælɪndʒ/", example: "Learning a new language is an exciting challenge." },
+        { english: "concentrate", chinese: "專注；集中", partOfSpeech: "v.", phonetic: "/ˈkɑːnsntreɪt/", example: "It is hard to concentrate with all this noise." },
+        { english: "confirm", chinese: "確認；證實", partOfSpeech: "v.", phonetic: "/kənˈfɜːrm/", example: "Please confirm your attendance before Friday." },
+        { english: "consequence", chinese: "結果；後果", partOfSpeech: "n.", phonetic: "/ˈkɑːnsɪkwens/", example: "Every decision has its own consequence." },
+        { english: "crucial", chinese: "至關重要的", partOfSpeech: "adj.", phonetic: "/ˈkruːʃl/", example: "Good sleep is crucial for exam preparation." },
+        { english: "determine", chinese: "決定；測定", partOfSpeech: "v.", phonetic: "/dɪˈtɜːrmɪn/", example: "Your effort will determine your final result." },
+        { english: "efficient", chinese: "有效率的", partOfSpeech: "adj.", phonetic: "/ɪˈfɪʃnt/", example: "We need a more efficient way to study vocabulary." },
+        { english: "encourage", chinese: "鼓勵", partOfSpeech: "v.", phonetic: "/ɪnˈkɜːrɪdʒ/", example: "My teacher always encourages us to ask questions." },
+        { english: "essential", chinese: "不可或缺的；基本的", partOfSpeech: "adj.", phonetic: "/ɪˈsenʃl/", example: "Water is essential for all living things." },
+        { english: "evidence", chinese: "證據", partOfSpeech: "n.", phonetic: "/ˈevɪdəns/", example: "Scientists found strong evidence to support the theory." },
+        { english: "flexible", chinese: "有彈性的；靈活的", partOfSpeech: "adj.", phonetic: "/ˈfleksəbl/", example: "Our schedule is flexible this weekend." },
+        { english: "generous", chinese: "慷慨的；大方的", partOfSpeech: "adj.", phonetic: "/ˈdʒenərəs/", example: "It was very generous of you to share your notes." },
+        { english: "hesitate", chinese: "猶豫", partOfSpeech: "v.", phonetic: "/ˈhezɪteɪt/", example: "Do not hesitate to contact me if you need help." },
+        { english: "opportunity", chinese: "機會", partOfSpeech: "n.", phonetic: "/ˌɑːpərˈtuːnəti/", example: "This camp is a great opportunity to make friends." }
+      ]
+    };
+
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -606,7 +615,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.remove("show"), 2400);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2600);
     }
 
     function speak(text) {
@@ -641,7 +650,6 @@
     }
 
     function syncPvpToFirebase() {
-      if (!db) return;
       const nickname = getNickname();
       if (!nickname) return;
       const stats = getLocalStats();
@@ -652,7 +660,7 @@
         draws: stats.draws,
         battleScore: stats.battleScore,
         updatedAt: Date.now()
-      });
+      }).catch(() => {});
     }
 
     function recordOnlineBattleResult(myScore, enemyScore) {
@@ -669,13 +677,76 @@
       syncPvpToFirebase();
     }
 
-    // 單字本儲存
+    // ---------- 本機與線上題庫狀態 ----------
     let words = [];
     try { words = JSON.parse(localStorage.getItem("myvocab_words") || "[]"); } catch (_) { words = []; }
     function saveWords() { localStorage.setItem("myvocab_words", JSON.stringify(words)); }
 
-    let selectedCat = "";
+    let onlineFolders = []; // [{ code, name, words: [...] }]
+    let selectedVocabKey = "";
+    let selectedPvpKey = "";
     let cardIdx = 0;
+
+    async function loadOnlineFolders(showFeedback = false) {
+      try {
+        const snap = await get(ref(db, "shared_folders"));
+        const loaded = [];
+        if (snap.exists()) {
+          const val = snap.val() || {};
+          Object.entries(val).forEach(([code, raw]) => {
+            const arr = (Array.isArray(raw) ? raw : Object.values(raw || {}))
+              .filter((item) => item && item.english && item.chinese)
+              .map((item) => ({
+                english: String(item.english).trim(),
+                chinese: String(item.chinese).trim(),
+                partOfSpeech: String(item.partOfSpeech || ""),
+                phonetic: String(item.phonetic || ""),
+                example: String(item.example || ""),
+                category: String(item.category || "")
+              }));
+            if (arr.length > 0) {
+              const firstCat = arr.find((w) => w.category)?.category;
+              const label = firstCat ? `${firstCat} (#${code})` : `雲端題庫 #${code}`;
+              loaded.push({ code, name: label, words: arr });
+            }
+          });
+        }
+        onlineFolders = loaded.sort((a, b) => a.name.localeCompare(b.name, "zh-Hant"));
+        if (showFeedback) {
+          toast(onlineFolders.length > 0 ? `已載入 ${onlineFolders.length} 個線上題庫！` : "目前雲端還沒有上傳的題庫");
+        }
+      } catch (err) {
+        if (showFeedback) toast("讀取線上題庫失敗，請檢查 Firebase 規則或網路");
+      }
+      renderVocab();
+      refreshPvpCategories();
+    }
+
+    function getLocalCategories() {
+      return [...new Set(words.map((w) => w.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, "zh-Hant"));
+    }
+
+    function getWordsByKey(key) {
+      if (key === "LOCAL_STAR") {
+        return words.filter((w) => w.isStarred).sort((a, b) => a.english.localeCompare(b.english));
+      }
+      if (key === "LOCAL_ALL") {
+        return [...words].sort((a, b) => a.english.localeCompare(b.english));
+      }
+      if (key.startsWith("LOCAL::")) {
+        const cat = key.slice(7);
+        return words.filter((w) => w.category === cat).sort((a, b) => a.english.localeCompare(b.english));
+      }
+      if (key.startsWith("ONLINE::")) {
+        const code = key.slice(8);
+        const found = onlineFolders.find((f) => f.code === code);
+        return found ? [...found.words].sort((a, b) => a.english.localeCompare(b.english)) : [];
+      }
+      if (key === BUILTIN_PACK.key) {
+        return [...BUILTIN_PACK.words];
+      }
+      return [];
+    }
 
     // 深淺模式
     if (localStorage.getItem("myvocab_dark") === "1") {
@@ -689,7 +760,7 @@
     };
 
     // ---------- 底部導覽切換 ----------
-    const titles = { vocab: "📚 MyVocab 單字本", pvp: "線上對戰", leaderboard: "⚔️ 線上對戰排行榜" };
+    const titles = { vocab: "📚 MyVocab 單字本", pvp: "👑 知識王線上對戰", leaderboard: "⚔️ 線上對戰排行榜" };
     function switchTab(tab) {
       ["vocab", "pvp", "leaderboard"].forEach((t) => {
         $(`view-${t}`).classList.toggle("hidden", t !== tab);
@@ -707,25 +778,52 @@
     });
 
     // ---------- 分頁 1：單字本邏輯 ----------
-    function getCategories() {
-      const setCats = [...new Set(words.map((w) => w.category).filter(Boolean))].sort();
-      return ["⭐ 星號收藏", ...setCats];
-    }
-    function getCurrentCatWords() {
-      if (selectedCat === "⭐ 星號收藏") {
-        return words.filter((w) => w.isStarred).sort((a, b) => a.english.localeCompare(b.english));
-      }
-      return words.filter((w) => w.category === selectedCat).sort((a, b) => a.english.localeCompare(b.english));
-    }
-
     function renderVocab() {
-      const cats = getCategories();
-      if (!selectedCat || !cats.includes(selectedCat)) {
-        selectedCat = cats.length > 1 ? cats[1] : cats[0];
-      }
-      $("category-select").innerHTML = cats.map((c) => `<option value="${esc(c)}" ${c === selectedCat ? "selected" : ""}>${esc(c)}</option>`).join("");
+      const localCats = getLocalCategories();
+      const validKeys = new Set([
+        "LOCAL_STAR",
+        ...localCats.map((c) => `LOCAL::${c}`),
+        ...onlineFolders.map((f) => `ONLINE::${f.code}`),
+        BUILTIN_PACK.key
+      ]);
 
-      const list = getCurrentCatWords();
+      // 自動挑一個有單字的預設分類（優先本機 -> 線上題庫 -> 內建題庫）
+      if (!selectedVocabKey || !validKeys.has(selectedVocabKey)) {
+        if (localCats.length > 0) selectedVocabKey = `LOCAL::${localCats[0]}`;
+        else if (onlineFolders.length > 0) selectedVocabKey = `ONLINE::${onlineFolders[0].code}`;
+        else selectedVocabKey = BUILTIN_PACK.key;
+      }
+
+      let html = "";
+      if (onlineFolders.length > 0) {
+        html += `<optgroup label="☁️ 線上題庫（免代碼直接背）">`;
+        onlineFolders.forEach((f) => {
+          const k = `ONLINE::${f.code}`;
+          html += `<option value="${esc(k)}" ${k === selectedVocabKey ? "selected" : ""}>☁️ ${esc(f.name)} (${f.words.length} 字)</option>`;
+        });
+        html += `</optgroup>`;
+      }
+
+      html += `<optgroup label="📱 我的本機單字本">`;
+      html += `<option value="LOCAL_STAR" ${selectedVocabKey === "LOCAL_STAR" ? "selected" : ""}>⭐ 星號收藏 (${words.filter((w) => w.isStarred).length} 字)</option>`;
+      localCats.forEach((c) => {
+        const k = `LOCAL::${c}`;
+        const cnt = words.filter((w) => w.category === c).length;
+        html += `<option value="${esc(k)}" ${k === selectedVocabKey ? "selected" : ""}>${esc(c)} (${cnt} 字)</option>`;
+      });
+      html += `</optgroup>`;
+
+      html += `<optgroup label="✨ 內建精選題庫">`;
+      html += `<option value="${BUILTIN_PACK.key}" ${selectedVocabKey === BUILTIN_PACK.key ? "selected" : ""}>${BUILTIN_PACK.name} (${BUILTIN_PACK.words.length} 字)</option>`;
+      html += `</optgroup>`;
+
+      $("category-select").innerHTML = html;
+
+      const isReadOnlyPack = selectedVocabKey.startsWith("ONLINE::") || selectedVocabKey === BUILTIN_PACK.key;
+      $("btn-save-online").classList.toggle("hidden", !isReadOnlyPack);
+      $("btn-share-cat").classList.toggle("hidden", isReadOnlyPack);
+
+      const list = getWordsByKey(selectedVocabKey);
       if (list.length === 0) {
         $("vocab-empty").classList.remove("hidden");
         $("vocab-card-area").classList.add("hidden");
@@ -743,7 +841,12 @@
       $("flip-card").classList.remove("flipped");
       $("fc-english").textContent = w.english;
       $("fc-phonetic").textContent = w.phonetic || "";
-      $("btn-star").textContent = w.isStarred ? "⭐" : "☆";
+      $("btn-star").classList.toggle("hidden", isReadOnlyPack);
+      $("btn-delete-word").classList.toggle("hidden", isReadOnlyPack);
+      $("fc-online-badge").classList.toggle("hidden", !isReadOnlyPack);
+      $("fc-online-badge").textContent = selectedVocabKey.startsWith("ONLINE::") ? "☁️ 線上題庫" : "✨ 內建題庫";
+      if (!isReadOnlyPack) $("btn-star").textContent = w.isStarred ? "⭐" : "☆";
+
       $("fc-pos").textContent = w.partOfSpeech || "";
       $("fc-pos").classList.toggle("hidden", !w.partOfSpeech);
       $("fc-chinese").textContent = w.chinese;
@@ -756,13 +859,16 @@
       }
     }
 
-    $("category-select").onchange = (e) => { selectedCat = e.target.value; cardIdx = 0; renderVocab(); };
+    $("category-select").onchange = (e) => { selectedVocabKey = e.target.value; cardIdx = 0; renderVocab(); };
+    $("btn-refresh-online-vocab").onclick = () => loadOnlineFolders(true);
+    $("btn-refresh-online-pvp").onclick = () => loadOnlineFolders(true);
     $("flip-card").onclick = () => $("flip-card").classList.toggle("flipped");
-    $("btn-speak-word").onclick = (e) => { e.stopPropagation(); const w = getCurrentCatWords()[cardIdx]; if (w) speak(w.english); };
-    $("btn-speak-ex").onclick = (e) => { e.stopPropagation(); const w = getCurrentCatWords()[cardIdx]; if (w) speak(w.example); };
+    $("btn-speak-word").onclick = (e) => { e.stopPropagation(); const w = getWordsByKey(selectedVocabKey)[cardIdx]; if (w) speak(w.english); };
+    $("btn-speak-ex").onclick = (e) => { e.stopPropagation(); const w = getWordsByKey(selectedVocabKey)[cardIdx]; if (w) speak(w.example); };
+
     $("btn-star").onclick = (e) => {
       e.stopPropagation();
-      const w = getCurrentCatWords()[cardIdx];
+      const w = getWordsByKey(selectedVocabKey)[cardIdx];
       if (!w) return;
       w.isStarred = !w.isStarred;
       saveWords();
@@ -770,28 +876,65 @@
     };
     $("btn-delete-word").onclick = (e) => {
       e.stopPropagation();
-      const w = getCurrentCatWords()[cardIdx];
+      const w = getWordsByKey(selectedVocabKey)[cardIdx];
       if (!w || !confirm(`確定要刪除「${w.english}」嗎？`)) return;
       words = words.filter((item) => item !== w);
       saveWords();
       renderVocab();
+      refreshPvpCategories();
     };
     $("btn-prev").onclick = () => {
-      const len = getCurrentCatWords().length;
+      const len = getWordsByKey(selectedVocabKey).length;
       if (!len) return;
       cardIdx = (cardIdx - 1 + len) % len;
       renderVocab();
-      speak(getCurrentCatWords()[cardIdx]?.english);
+      speak(getWordsByKey(selectedVocabKey)[cardIdx]?.english);
     };
     $("btn-next").onclick = () => {
-      const len = getCurrentCatWords().length;
+      const len = getWordsByKey(selectedVocabKey).length;
       if (!len) return;
       cardIdx = (cardIdx + 1) % len;
       renderVocab();
-      speak(getCurrentCatWords()[cardIdx]?.english);
+      speak(getWordsByKey(selectedVocabKey)[cardIdx]?.english);
     };
 
-    // 雲端下載 5 位數題庫（相容 Android shared_folders）
+    // 一鍵將線上 / 內建題庫存到本機（即可收藏、編輯）
+    $("btn-save-online").onclick = () => {
+      const list = getWordsByKey(selectedVocabKey);
+      if (!list.length) return;
+      let targetName = "精選單字";
+      if (selectedVocabKey.startsWith("ONLINE::")) {
+        const code = selectedVocabKey.slice(8);
+        const f = onlineFolders.find((item) => item.code === code);
+        targetName = f ? f.name : `雲端_${code}`;
+      }
+      let added = 0;
+      list.forEach((item) => {
+        const exists = words.some((w) => w.category === targetName && w.english.toLowerCase() === item.english.toLowerCase());
+        if (!exists) {
+          words.push({
+            id: Date.now() + Math.random(),
+            category: targetName,
+            english: item.english,
+            chinese: item.chinese,
+            partOfSpeech: item.partOfSpeech || "",
+            phonetic: item.phonetic || "",
+            example: item.example || "",
+            isStarred: false,
+            wrongCount: 0
+          });
+          added++;
+        }
+      });
+      saveWords();
+      selectedVocabKey = `LOCAL::${targetName}`;
+      cardIdx = 0;
+      renderVocab();
+      refreshPvpCategories();
+      toast(added > 0 ? `已儲存 ${added} 個單字到本機！` : "這份題庫已經存在你的本機囉！");
+    };
+
+    // 用 5 位數代碼匯入
     $("btn-open-import").onclick = () => {
       $("import-code-input").value = "";
       $("import-status").textContent = "";
@@ -799,7 +942,6 @@
     };
     $("btn-close-import").onclick = () => $("modal-import").classList.add("hidden");
     $("btn-confirm-import").onclick = async () => {
-      if (!db) return toast("請先在 index.html 設定 firebaseConfig");
       const code = $("import-code-input").value.trim();
       if (!code) return;
       $("import-status").textContent = "下載中...";
@@ -810,45 +952,45 @@
           return;
         }
         const raw = snap.val();
-        const arr = Array.isArray(raw) ? raw : Object.values(raw || {});
-        const newCat = `雲端_${code}`;
+        const arr = (Array.isArray(raw) ? raw : Object.values(raw || {})).filter((item) => item && item.english && item.chinese);
+        const firstCat = arr.find((w) => w.category)?.category;
+        const newCat = firstCat ? `${firstCat} (#${code})` : `雲端_${code}`;
         let added = 0;
         arr.forEach((item) => {
-          if (item && item.english && item.chinese) {
-            words.push({
-              id: Date.now() + Math.random(),
-              category: newCat,
-              english: String(item.english).trim(),
-              chinese: String(item.chinese).trim(),
-              partOfSpeech: String(item.partOfSpeech || ""),
-              phonetic: String(item.phonetic || ""),
-              example: String(item.example || ""),
-              isStarred: false,
-              wrongCount: 0
-            });
-            added++;
-          }
+          words.push({
+            id: Date.now() + Math.random(),
+            category: newCat,
+            english: String(item.english).trim(),
+            chinese: String(item.chinese).trim(),
+            partOfSpeech: String(item.partOfSpeech || ""),
+            phonetic: String(item.phonetic || ""),
+            example: String(item.example || ""),
+            isStarred: false,
+            wrongCount: 0
+          });
+          added++;
         });
         saveWords();
-        selectedCat = newCat;
+        selectedVocabKey = `LOCAL::${newCat}`;
         cardIdx = 0;
         $("modal-import").classList.add("hidden");
         renderVocab();
+        refreshPvpCategories();
         toast(`成功載入 ${added} 個單字！`);
       } catch (_) {
         $("import-status").textContent = "連線失敗，請檢查網路或 Firebase 規則";
       }
     };
 
-    // 分享目前分類為 5 位數代碼
+    // 上傳本機分類到線上題庫
     $("btn-share-cat").onclick = async () => {
-      if (!db) return toast("請先設定 firebaseConfig");
-      const list = getCurrentCatWords();
-      if (!list.length) return toast("目前分類沒有單字可以分享");
+      const list = getWordsByKey(selectedVocabKey);
+      if (!list.length) return toast("目前分類沒有單字可以上傳");
+      const catLabel = selectedVocabKey.startsWith("LOCAL::") ? selectedVocabKey.slice(7) : "星號收藏";
       const code = String(Math.floor(10000 + Math.random() * 90000));
       const payload = list.map((w) => ({
         id: 0,
-        category: w.category || selectedCat,
+        category: catLabel,
         english: w.english,
         chinese: w.chinese,
         partOfSpeech: w.partOfSpeech || "",
@@ -859,15 +1001,16 @@
       }));
       try {
         await set(ref(db, `shared_folders/${code}`), payload);
-        alert(`上傳成功！\n\n請將這組 5 位數代碼告訴同學：\n【 ${code} 】`);
+        await loadOnlineFolders(false);
+        alert(`已上架至線上題庫！\n\n大家打開網頁就能直接選用，Android 同學也可輸入代碼：\n【 ${code} 】`);
       } catch (_) {
-        toast("上傳失敗，請檢查網路");
+        toast("上傳失敗，請檢查 Firebase 資料庫規則是否開放寫入");
       }
     };
 
-    // 新增單字
+    // 手動新增單字
     $("btn-open-add").onclick = () => {
-      $("add-cat").value = (selectedCat && selectedCat !== "⭐ 星號收藏") ? selectedCat : "一般單字";
+      $("add-cat").value = selectedVocabKey.startsWith("LOCAL::") ? selectedVocabKey.slice(7) : "一般單字";
       $("add-en").value = "";
       $("add-zh").value = "";
       $("add-pos").value = "";
@@ -893,13 +1036,14 @@
         wrongCount: 0
       });
       saveWords();
-      selectedCat = cat;
+      selectedVocabKey = `LOCAL::${cat}`;
       $("modal-add").classList.add("hidden");
       renderVocab();
+      refreshPvpCategories();
       toast("已新增單字");
     };
 
-    // ---------- 分頁 2：線上對戰（與 Android 100% 互通） ----------
+    // ---------- 分頁 2：知識王線上對戰 ----------
     let lobbyUnsub = null;
     let battleUnsub = null;
     let timerInterval = null;
@@ -929,14 +1073,50 @@
 
     function refreshPvpCategories() {
       $("pvp-nickname").value = getNickname();
-      const cats = [...new Set(words.map((w) => w.category).filter(Boolean))].sort();
-      const opts = [`<option value="__ALL__">全部單字 (${words.length} 字)</option>`]
-        .concat(cats.map((c) => {
-          const cnt = words.filter((w) => w.category === c).length;
-          return `<option value="${esc(c)}">${esc(c)} (${cnt} 字)</option>`;
-        }));
-      $("pvp-category").innerHTML = opts.join("");
+      const localCats = getLocalCategories();
+      const playableOnline = onlineFolders.filter((f) => f.words.length >= 4);
+
+      const validKeys = new Set([
+        ...playableOnline.map((f) => `ONLINE::${f.code}`),
+        BUILTIN_PACK.key,
+        "LOCAL_ALL",
+        ...localCats.map((c) => `LOCAL::${c}`)
+      ]);
+
+      // 優先預設選取「有題目的線上題庫」→ 其次本機單字（>=4字）→ 內建精選題庫
+      if (!selectedPvpKey || !validKeys.has(selectedPvpKey) || getWordsByKey(selectedPvpKey).length < 4) {
+        if (playableOnline.length > 0) selectedPvpKey = `ONLINE::${playableOnline[0].code}`;
+        else if (words.length >= 4) selectedPvpKey = "LOCAL_ALL";
+        else selectedPvpKey = BUILTIN_PACK.key;
+      }
+
+      let html = "";
+      if (playableOnline.length > 0) {
+        html += `<optgroup label="☁️ 線上題庫（直接開房）">`;
+        playableOnline.forEach((f) => {
+          const k = `ONLINE::${f.code}`;
+          html += `<option value="${esc(k)}" ${k === selectedPvpKey ? "selected" : ""}>☁️ ${esc(f.name)} (${f.words.length} 字)</option>`;
+        });
+        html += `</optgroup>`;
+      }
+
+      html += `<optgroup label="✨ 內建精選題庫">`;
+      html += `<option value="${BUILTIN_PACK.key}" ${selectedPvpKey === BUILTIN_PACK.key ? "selected" : ""}>${BUILTIN_PACK.name} (${BUILTIN_PACK.words.length} 字)</option>`;
+      html += `</optgroup>`;
+
+      html += `<optgroup label="📱 我的本機單字本">`;
+      html += `<option value="LOCAL_ALL" ${selectedPvpKey === "LOCAL_ALL" ? "selected" : ""}>全部本機單字 (${words.length} 字)</option>`;
+      localCats.forEach((c) => {
+        const k = `LOCAL::${c}`;
+        const cnt = words.filter((w) => w.category === c).length;
+        html += `<option value="${esc(k)}" ${k === selectedPvpKey ? "selected" : ""}>${esc(c)} (${cnt} 字)</option>`;
+      });
+      html += `</optgroup>`;
+
+      $("pvp-category").innerHTML = html;
     }
+
+    $("pvp-category").onchange = (e) => { selectedPvpKey = e.target.value; };
 
     function stopLobbyListener() {
       if (lobbyUnsub) { lobbyUnsub(); lobbyUnsub = null; }
@@ -955,17 +1135,17 @@
     }
 
     $("btn-create-room").onclick = async () => {
-      if (!db) return toast("請先設定 firebaseConfig");
       const name = $("pvp-nickname").value.trim();
       if (!name) return ($("lobby-status").textContent = "請先輸入你的對戰暱稱喔！");
       const catVal = $("pvp-category").value;
-      const pool = catVal === "__ALL__" ? words : words.filter((w) => w.category === catVal);
+      const pool = getWordsByKey(catVal);
       if (pool.length < 4) {
-        $("lobby-status").textContent = "該題庫少於 4 個單字，請先載入雲端題庫或選「全部單字」";
+        $("lobby-status").textContent = "此題庫少於 4 個單字，請改選上方的「☁️ 線上題庫」或「✨ 內建精選題庫」";
         return;
       }
 
       setNickname(name);
+      $("lobby-status").textContent = "正在建立房間...";
       const code = String(Math.floor(1000 + Math.random() * 9000));
       const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 10);
       const questions = shuffled.map((w) => {
@@ -979,15 +1159,21 @@
         return { english: w.english, answer: w.chinese, options: allOptions };
       });
 
-      await set(ref(db, `rooms/${code}`), {
-        player1: name,
-        player1Score: 0,
-        player2Score: 0,
-        status: "waiting",
-        currentQuestionIndex: 0,
-        questions
-      });
+      try {
+        await set(ref(db, `rooms/${code}`), {
+          player1: name,
+          player1Score: 0,
+          player2Score: 0,
+          status: "waiting",
+          currentQuestionIndex: 0,
+          questions
+        });
+      } catch (_) {
+        $("lobby-status").textContent = "建立房間失敗！請檢查 Firebase 資料庫規則是否開放寫入。";
+        return;
+      }
 
+      $("lobby-status").textContent = "";
       waitingCode = code;
       $("waiting-code").textContent = code;
       $("lobby-form").classList.add("hidden");
@@ -1006,7 +1192,7 @@
 
     $("btn-cancel-room").onclick = async () => {
       stopLobbyListener();
-      if (waitingCode && db) await remove(ref(db, `rooms/${waitingCode}`));
+      if (waitingCode) await remove(ref(db, `rooms/${waitingCode}`)).catch(() => {});
       waitingCode = "";
       $("lobby-waiting").classList.add("hidden");
       $("lobby-form").classList.remove("hidden");
@@ -1014,7 +1200,6 @@
     };
 
     $("btn-join-room").onclick = async () => {
-      if (!db) return toast("請先設定 firebaseConfig");
       const name = $("pvp-nickname").value.trim();
       const code = $("pvp-room-input").value.trim();
       if (!name || code.length !== 4) {
@@ -1033,7 +1218,7 @@
           $("lobby-status").textContent = "找不到房間，或該房間對戰已開始！";
         }
       } catch (_) {
-        $("lobby-status").textContent = "連線失敗，請檢查網路";
+        $("lobby-status").textContent = "連線失敗，請檢查網路或 Firebase 規則";
       }
     };
 
@@ -1064,7 +1249,6 @@
               [gKey]: 0
             });
           }
-          // 房主防斷線保險機制
           if (battle.isPlayer1) {
             battle.fallbackTimer = setTimeout(() => {
               if (!battle.isGameOver && !battle.abandonedBy && battle.currentIndex === qIndex && battle.advancedIndex < qIndex) {
@@ -1259,7 +1443,6 @@
           startQuestionTimer(newIdx);
         }
 
-        // 雙方皆作答完成後，房主停頓 1.8 秒統一推進下一題
         if (battle.isPlayer1 && !battle.abandonedBy && battle.p1Choice && battle.p2Choice && battle.advancedIndex < newIdx) {
           battle.advancedIndex = newIdx;
           clearInterval(timerInterval);
@@ -1277,9 +1460,7 @@
 
     $("btn-quit-battle").onclick = () => {
       const myName = battle.isPlayer1 ? battle.p1Name : battle.p2Name;
-      if (db && battle.roomCode) {
-        set(ref(db, `rooms/${battle.roomCode}/abandonedBy`), myName);
-      }
+      if (battle.roomCode) set(ref(db, `rooms/${battle.roomCode}/abandonedBy`), myName).catch(() => {});
       stopBattle();
       $("lobby-waiting").classList.add("hidden");
       $("lobby-form").classList.remove("hidden");
@@ -1344,10 +1525,6 @@
     }
 
     async function loadLeaderboard() {
-      if (!db) {
-        renderLeaderboard();
-        return;
-      }
       if (getNickname()) syncPvpToFirebase();
       $("lb-list").innerHTML = `<div class="card center muted">讀取排行榜中...</div>`;
       try {
@@ -1375,7 +1552,7 @@
         lbEntries = list;
         renderLeaderboard();
       } catch (_) {
-        $("lb-list").innerHTML = `<div class="card center" style="color: var(--danger);">讀取失敗，請檢查網路連線</div>`;
+        $("lb-list").innerHTML = `<div class="card center" style="color: var(--danger);">讀取失敗，請檢查網路連線或 Firebase 規則</div>`;
       }
     }
 
@@ -1402,8 +1579,10 @@
       }
     };
 
-    // 初始畫面
+    // 啟動時先顯示畫面，同步從 Firebase 拉取所有線上題庫
     renderVocab();
+    refreshPvpCategories();
+    loadOnlineFolders(false);
   </script>
 </body>
 </html>
